@@ -1,0 +1,310 @@
+{
+  "meta": {
+    "description": "Управление расписанием мастеров - структура данных и endpoints",
+    "google_sheets": {
+      "new_sheet": "Schedules",
+      "columns": ["master_id", "date", "slots", "booked_slots"]
+    }
+  },
+  "google_sheets_setup": {
+    "sheet_name": "Schedules",
+    "columns": [
+      {"name": "master_id", "type": "number", "description": "ID мастера"},
+      {"name": "date", "type": "string", "description": "Дата в формате ДД.ММ.ГГГГ"},
+      {"name": "slots", "type": "string", "description": "Доступные слоты через запятую: 10:00,11:00,14:00"},
+      {"name": "booked_slots", "type": "string", "description": "Забронированные слоты через запятую"}
+    ],
+    "sample_data": [
+      {"master_id": 1, "date": "27.01.2026", "slots": "10:00,11:00,12:00,14:00,15:00,16:00", "booked_slots": ""},
+      {"master_id": 1, "date": "28.01.2026", "slots": "10:00,11:00,12:00,14:00,15:00,16:00", "booked_slots": "14:00"},
+      {"master_id": 2, "date": "27.01.2026", "slots": "09:00,10:00,11:00,13:00,14:00,15:00", "booked_slots": ""},
+      {"master_id": 2, "date": "28.01.2026", "slots": "09:00,10:00,11:00,13:00,14:00,15:00", "booked_slots": "10:00,14:00"}
+    ],
+    "default_slots": "10:00,11:00,12:00,14:00,15:00,16:00"
+  },
+  "endpoints": [
+    {
+      "name": "GET /schedule/available",
+      "description": "Получить доступные слоты для мастера на дату",
+      "query_params": ["master_id", "date"],
+      "nodes": [
+        {
+          "parameters": {
+            "httpMethod": "GET",
+            "path": "schedule/available",
+            "authentication": "headerAuth",
+            "responseMode": "responseNode",
+            "options": {}
+          },
+          "type": "n8n-nodes-base.webhook",
+          "typeVersion": 2,
+          "position": [0, 0],
+          "id": "webhook-available-slots",
+          "name": "Webhook Available Slots",
+          "webhookId": "available-slots-001"
+        },
+        {
+          "parameters": {
+            "operation": "read",
+            "documentId": {
+              "__rl": true,
+              "value": "YOUR_GOOGLE_SHEET_ID",
+              "mode": "id"
+            },
+            "sheetName": {
+              "__rl": true,
+              "value": "Schedules",
+              "mode": "list"
+            },
+            "filtersUI": {
+              "values": [
+                {
+                  "lookupColumn": "master_id",
+                  "lookupValue": "={{ $json.query.master_id }}"
+                },
+                {
+                  "lookupColumn": "date",
+                  "lookupValue": "={{ $json.query.date }}"
+                }
+              ]
+            },
+            "options": {}
+          },
+          "type": "n8n-nodes-base.googleSheets",
+          "typeVersion": 4.4,
+          "position": [224, 0],
+          "id": "read-schedule",
+          "name": "Read Schedule",
+          "credentials": {
+            "googleSheetsOAuth2Api": {
+              "id": "YOUR_CREDENTIALS_ID",
+              "name": "Google Sheets account"
+            }
+          }
+        },
+        {
+          "parameters": {
+            "jsCode": "const items = $input.all();\nconst masterId = $('Webhook Available Slots').item.json.query.master_id;\nconst date = $('Webhook Available Slots').item.json.query.date;\n\n// Слоты по умолчанию если расписание не найдено\nconst defaultSlots = '10:00,11:00,12:00,14:00,15:00,16:00';\n\nif (items.length === 0 || !items[0].json.slots) {\n  // Расписание не найдено - возвращаем слоты по умолчанию\n  return {\n    ok: true,\n    master_id: masterId,\n    date: date,\n    all_slots: defaultSlots.split(','),\n    booked_slots: [],\n    available_slots: defaultSlots.split(','),\n    is_default: true\n  };\n}\n\nconst schedule = items[0].json;\nconst allSlots = schedule.slots ? schedule.slots.split(',').map(s => s.trim()) : [];\nconst bookedSlots = schedule.booked_slots ? schedule.booked_slots.split(',').map(s => s.trim()).filter(s => s) : [];\n\n// Доступные = все минус забронированные\nconst availableSlots = allSlots.filter(slot => !bookedSlots.includes(slot));\n\nreturn {\n  ok: true,\n  master_id: parseInt(masterId),\n  date: date,\n  all_slots: allSlots,\n  booked_slots: bookedSlots,\n  available_slots: availableSlots,\n  is_default: false\n};"
+          },
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [448, 0],
+          "id": "calc-available-slots",
+          "name": "Calculate Available Slots"
+        },
+        {
+          "parameters": {
+            "respondWith": "json",
+            "responseBody": "={{ JSON.stringify($json) }}",
+            "options": {
+              "responseHeaders": {
+                "entries": [{"name": "Content-Type", "value": "application/json"}]
+              }
+            }
+          },
+          "type": "n8n-nodes-base.respondToWebhook",
+          "typeVersion": 1.1,
+          "position": [672, 0],
+          "id": "respond-available-slots",
+          "name": "Respond Available Slots"
+        }
+      ],
+      "connections": {
+        "Webhook Available Slots": {"main": [["Read Schedule"]]},
+        "Read Schedule": {"main": [["Calculate Available Slots"]]},
+        "Calculate Available Slots": {"main": [["Respond Available Slots"]]}
+      }
+    },
+    {
+      "name": "POST /schedule/book-slot",
+      "description": "Забронировать слот (добавить в booked_slots)",
+      "body": {"master_id": 1, "date": "27.01.2026", "time": "14:00"},
+      "nodes": [
+        {
+          "parameters": {
+            "httpMethod": "POST",
+            "path": "schedule/book-slot",
+            "authentication": "headerAuth",
+            "responseMode": "responseNode",
+            "options": {}
+          },
+          "type": "n8n-nodes-base.webhook",
+          "typeVersion": 2,
+          "position": [0, 200],
+          "id": "webhook-book-slot",
+          "name": "Webhook Book Slot",
+          "webhookId": "book-slot-001"
+        },
+        {
+          "parameters": {
+            "operation": "read",
+            "documentId": {
+              "__rl": true,
+              "value": "YOUR_GOOGLE_SHEET_ID",
+              "mode": "id"
+            },
+            "sheetName": {
+              "__rl": true,
+              "value": "Schedules",
+              "mode": "list"
+            },
+            "filtersUI": {
+              "values": [
+                {"lookupColumn": "master_id", "lookupValue": "={{ $json.body.master_id }}"},
+                {"lookupColumn": "date", "lookupValue": "={{ $json.body.date }}"}
+              ]
+            },
+            "options": {}
+          },
+          "type": "n8n-nodes-base.googleSheets",
+          "typeVersion": 4.4,
+          "position": [224, 200],
+          "id": "read-schedule-for-book",
+          "name": "Read Schedule for Book",
+          "credentials": {
+            "googleSheetsOAuth2Api": {
+              "id": "YOUR_CREDENTIALS_ID",
+              "name": "Google Sheets account"
+            }
+          }
+        },
+        {
+          "parameters": {
+            "jsCode": "const items = $input.all();\nconst body = $('Webhook Book Slot').item.json.body;\nconst masterId = body.master_id;\nconst date = body.date;\nconst time = body.time;\n\nif (items.length === 0 || !items[0].json.slots) {\n  // Нужно создать новую запись расписания\n  return {\n    action: 'create',\n    master_id: masterId,\n    date: date,\n    slots: '10:00,11:00,12:00,14:00,15:00,16:00',\n    booked_slots: time,\n    row_number: null\n  };\n}\n\nconst schedule = items[0].json;\nconst currentBooked = schedule.booked_slots ? schedule.booked_slots.split(',').map(s => s.trim()).filter(s => s) : [];\n\n// Проверяем, не забронирован ли уже\nif (currentBooked.includes(time)) {\n  return {\n    action: 'error',\n    error: 'Slot already booked',\n    master_id: masterId,\n    date: date,\n    time: time\n  };\n}\n\n// Добавляем новый слот\ncurrentBooked.push(time);\n\nreturn {\n  action: 'update',\n  master_id: masterId,\n  date: date,\n  booked_slots: currentBooked.join(','),\n  row_number: items[0].json.row_number || 2\n};"
+          },
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [448, 200],
+          "id": "prepare-book-slot",
+          "name": "Prepare Book Slot"
+        },
+        {
+          "parameters": {
+            "conditions": {
+              "options": {"caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 3},
+              "conditions": [
+                {"id": "check-create", "leftValue": "={{ $json.action }}", "rightValue": "create", "operator": {"type": "string", "operation": "equals"}}
+              ],
+              "combinator": "and"
+            },
+            "options": {}
+          },
+          "type": "n8n-nodes-base.if",
+          "typeVersion": 2.3,
+          "position": [672, 200],
+          "id": "is-create-schedule",
+          "name": "Is Create?"
+        },
+        {
+          "parameters": {
+            "operation": "append",
+            "documentId": {"__rl": true, "value": "YOUR_GOOGLE_SHEET_ID", "mode": "id"},
+            "sheetName": {"__rl": true, "value": "Schedules", "mode": "list"},
+            "columns": {
+              "mappingMode": "defineBelow",
+              "value": {
+                "master_id": "={{ $json.master_id }}",
+                "date": "={{ $json.date }}",
+                "slots": "={{ $json.slots }}",
+                "booked_slots": "={{ $json.booked_slots }}"
+              },
+              "matchingColumns": [],
+              "schema": [
+                {"id": "master_id", "displayName": "master_id", "type": "number"},
+                {"id": "date", "displayName": "date", "type": "string"},
+                {"id": "slots", "displayName": "slots", "type": "string"},
+                {"id": "booked_slots", "displayName": "booked_slots", "type": "string"}
+              ]
+            },
+            "options": {}
+          },
+          "type": "n8n-nodes-base.googleSheets",
+          "typeVersion": 4.4,
+          "position": [896, 150],
+          "id": "create-schedule-row",
+          "name": "Create Schedule Row",
+          "credentials": {
+            "googleSheetsOAuth2Api": {"id": "YOUR_CREDENTIALS_ID", "name": "Google Sheets account"}
+          }
+        },
+        {
+          "parameters": {
+            "operation": "update",
+            "documentId": {"__rl": true, "value": "YOUR_GOOGLE_SHEET_ID", "mode": "id"},
+            "sheetName": {"__rl": true, "value": "Schedules", "mode": "list"},
+            "columns": {
+              "mappingMode": "defineBelow",
+              "value": {
+                "booked_slots": "={{ $json.booked_slots }}"
+              },
+              "matchingColumns": [],
+              "schema": [{"id": "booked_slots", "displayName": "booked_slots", "type": "string"}]
+            },
+            "options": {
+              "cellFormat": "USER_ENTERED",
+              "dataLocationOnSheet": {
+                "rangeDefinition": "specifyRangeA1",
+                "range": "=Schedules!A{{ $json.row_number }}:Z{{ $json.row_number }}"
+              }
+            }
+          },
+          "type": "n8n-nodes-base.googleSheets",
+          "typeVersion": 4.4,
+          "position": [896, 250],
+          "id": "update-booked-slots",
+          "name": "Update Booked Slots",
+          "credentials": {
+            "googleSheetsOAuth2Api": {"id": "YOUR_CREDENTIALS_ID", "name": "Google Sheets account"}
+          }
+        },
+        {
+          "parameters": {
+            "respondWith": "json",
+            "responseBody": "={{ JSON.stringify({ ok: true, message: 'Slot booked' }) }}",
+            "options": {"responseHeaders": {"entries": [{"name": "Content-Type", "value": "application/json"}]}}
+          },
+          "type": "n8n-nodes-base.respondToWebhook",
+          "typeVersion": 1.1,
+          "position": [1120, 200],
+          "id": "respond-book-slot",
+          "name": "Respond Book Slot"
+        }
+      ],
+      "connections": {
+        "Webhook Book Slot": {"main": [["Read Schedule for Book"]]},
+        "Read Schedule for Book": {"main": [["Prepare Book Slot"]]},
+        "Prepare Book Slot": {"main": [["Is Create?"]]},
+        "Is Create?": {"main": [["Create Schedule Row"], ["Update Booked Slots"]]},
+        "Create Schedule Row": {"main": [["Respond Book Slot"]]},
+        "Update Booked Slots": {"main": [["Respond Book Slot"]]}
+      }
+    },
+    {
+      "name": "POST /schedule/set",
+      "description": "Установить расписание мастера на дату (для админа)",
+      "body": {"master_id": 1, "date": "27.01.2026", "slots": "10:00,11:00,14:00,15:00"},
+      "implementation": "Аналогично book-slot, но обновляет поле slots"
+    }
+  ],
+  "client_bot_integration": {
+    "description": "Обновить клиентского бота для использования динамических слотов",
+    "changes": [
+      {
+        "step": "После выбора мастера, перед Ask Date",
+        "action": "Вызвать GET /schedule/available с master_id и выбранной датой"
+      },
+      {
+        "step": "Показ времени",
+        "action": "Вместо фиксированных слотов показывать available_slots из API"
+      },
+      {
+        "step": "После подтверждения записи",
+        "action": "Вызвать POST /schedule/book-slot чтобы пометить слот занятым"
+      }
+    ]
+  },
+  "admin_bot_commands": {
+    "/schedule_МастерID_ДД.ММ.ГГГГ": "Показать расписание мастера на дату",
+    "/set_slots_МастерID_ДД.ММ.ГГГГ_слоты": "Установить слоты"
+  }
+}

@@ -1,0 +1,170 @@
+{
+  "name": "booking_reminders_v1",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{"field": "minutes", "minutesInterval": 30}]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-400, 300],
+      "id": "reminder-schedule-trigger",
+      "name": "Every 30 Minutes"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {"__rl": true, "value": "1pjiD5wM9s9tn6nFnbAG-rIsg7jHmuwGNUWhL1RgELBo", "mode": "id"},
+        "sheetName": {"__rl": true, "value": 515595823, "mode": "list", "cachedResultName": "Bookings"},
+        "options": {"returnAllMatches": {"returnAll": true}}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [-176, 300],
+      "id": "read-all-bookings-reminders",
+      "name": "Read All Bookings",
+      "credentials": {"googleApi": {"id": "ypGtvl5d70V4d3k3", "name": "Google Service Account account"}}
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst now = new Date();\n\nfunction parseDateTime(dateStr, timeStr) {\n  if (!dateStr || !timeStr) return null;\n  const dateParts = dateStr.split('.');\n  const timeParts = timeStr.split(':');\n  if (dateParts.length !== 3 || timeParts.length !== 2) return null;\n  \n  return new Date(\n    parseInt(dateParts[2]),\n    parseInt(dateParts[1]) - 1,\n    parseInt(dateParts[0]),\n    parseInt(timeParts[0]),\n    parseInt(timeParts[1])\n  );\n}\n\nconst reminders = [];\n\nitems.forEach((item, index) => {\n  const b = item.json;\n  const rowNumber = index + 2;\n  \n  if (b.status === 'cancelled' || b.status === 'completed') return;\n  \n  const bookingDateTime = parseDateTime(b.date, b.time);\n  if (!bookingDateTime) return;\n  \n  const hoursUntil = (bookingDateTime.getTime() - now.getTime()) / (1000 * 60 * 60);\n  \n  if (hoursUntil >= 23 && hoursUntil <= 25 && b.reminder_24h_sent !== 'true' && b.reminder_24h_sent !== true) {\n    reminders.push({\n      type: '24h',\n      row_number: rowNumber,\n      chat_id: b.chat_id,\n      name: b.name,\n      service: b.service,\n      master_name: b.master_name || '',\n      date: b.date,\n      time: b.time,\n      language: b.language || 'ru',\n      hours_until: Math.round(hoursUntil)\n    });\n  }\n  \n  if (hoursUntil >= 1.5 && hoursUntil <= 2.5 && b.reminder_2h_sent !== 'true' && b.reminder_2h_sent !== true) {\n    reminders.push({\n      type: '2h',\n      row_number: rowNumber,\n      chat_id: b.chat_id,\n      name: b.name,\n      service: b.service,\n      master_name: b.master_name || '',\n      date: b.date,\n      time: b.time,\n      language: b.language || 'ru',\n      hours_until: Math.round(hoursUntil * 10) / 10\n    });\n  }\n});\n\nreturn reminders.length > 0 ? reminders.map(r => ({ json: r })) : [{ json: { no_reminders: true } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [48, 300],
+      "id": "find-reminders",
+      "name": "Find Reminders"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {"caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 3},
+          "conditions": [
+            {"id": "has-reminders", "leftValue": "={{ $json.no_reminders }}", "rightValue": true, "operator": {"type": "boolean", "operation": "notEquals"}}
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [272, 300],
+      "id": "has-reminders-check",
+      "name": "Has Reminders?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $input.first().json;\nconst lang = r.language || 'ru';\n\nconst texts = {\n  '24h': {\n    ru: `⏰ Напоминание о записи завтра!\\n\\n📌 Услуга: ${r.service}${r.master_name ? '\\n👩‍🔧 Мастер: ' + r.master_name : ''}\\n📅 Дата: ${r.date}\\n🕐 Время: ${r.time}\\n\\nЖдём вас!`,\n    hy: `⏰ Hishecum enq vaxva grancman masin!\\n\\n📌 Tsarayutyun: ${r.service}${r.master_name ? '\\n👩‍🔧 Varpet: ' + r.master_name : ''}\\n📅 Amsakit: ${r.date}\\n🕐 Zhamanak: ${r.time}\\n\\nSpasum enq dzez!`\n  },\n  '2h': {\n    ru: `⏰ Ваша запись через 2 часа!\\n\\n📌 Услуга: ${r.service}${r.master_name ? '\\n👩‍🔧 Мастер: ' + r.master_name : ''}\\n🕐 Время: ${r.time}\\n\\nЖдём вас!`,\n    hy: `⏰ Dzer grancumy 2 zham heto e!\\n\\n📌 Tsarayutyun: ${r.service}${r.master_name ? '\\n👩‍🔧 Varpet: ' + r.master_name : ''}\\n🕐 Zhamanak: ${r.time}\\n\\nSpasum enq dzez!`\n  }\n};\n\nreturn {\n  chat_id: r.chat_id,\n  text: texts[r.type][lang] || texts[r.type].ru,\n  row_number: r.row_number,\n  reminder_type: r.type\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [496, 300],
+      "id": "prepare-reminder-text",
+      "name": "Prepare Text"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {"appendAttribution": false}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [720, 300],
+      "id": "send-reminder",
+      "name": "Send Reminder",
+      "credentials": {"telegramApi": {"id": "eEhbt5z6091P66ku", "name": "Telegram account"}}
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {"caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 3},
+          "conditions": [
+            {"id": "is-24h", "leftValue": "={{ $('Prepare Text').item.json.reminder_type }}", "rightValue": "24h", "operator": {"type": "string", "operation": "equals"}}
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [944, 300],
+      "id": "is-24h-reminder",
+      "name": "Is 24h?"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "update",
+        "documentId": {"__rl": true, "value": "1pjiD5wM9s9tn6nFnbAG-rIsg7jHmuwGNUWhL1RgELBo", "mode": "id"},
+        "sheetName": {"__rl": true, "value": 515595823, "mode": "list", "cachedResultName": "Bookings"},
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {"reminder_24h_sent": "true"},
+          "matchingColumns": [],
+          "schema": [{"id": "reminder_24h_sent", "displayName": "reminder_24h_sent", "type": "string"}]
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED",
+          "dataLocationOnSheet": {
+            "rangeDefinition": "specifyRangeA1",
+            "range": "=Bookings!A{{ $('Prepare Text').item.json.row_number }}:Z{{ $('Prepare Text').item.json.row_number }}"
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1168, 250],
+      "id": "mark-24h-sent",
+      "name": "Mark 24h Sent",
+      "credentials": {"googleApi": {"id": "ypGtvl5d70V4d3k3", "name": "Google Service Account account"}}
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "update",
+        "documentId": {"__rl": true, "value": "1pjiD5wM9s9tn6nFnbAG-rIsg7jHmuwGNUWhL1RgELBo", "mode": "id"},
+        "sheetName": {"__rl": true, "value": 515595823, "mode": "list", "cachedResultName": "Bookings"},
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {"reminder_2h_sent": "true"},
+          "matchingColumns": [],
+          "schema": [{"id": "reminder_2h_sent", "displayName": "reminder_2h_sent", "type": "string"}]
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED",
+          "dataLocationOnSheet": {
+            "rangeDefinition": "specifyRangeA1",
+            "range": "=Bookings!A{{ $('Prepare Text').item.json.row_number }}:Z{{ $('Prepare Text').item.json.row_number }}"
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1168, 400],
+      "id": "mark-2h-sent",
+      "name": "Mark 2h Sent",
+      "credentials": {"googleApi": {"id": "ypGtvl5d70V4d3k3", "name": "Google Service Account account"}}
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [496, 450],
+      "id": "no-reminders-noop",
+      "name": "No Reminders"
+    }
+  ],
+  "connections": {
+    "Every 30 Minutes": {"main": [[{"node": "Read All Bookings", "type": "main", "index": 0}]]},
+    "Read All Bookings": {"main": [[{"node": "Find Reminders", "type": "main", "index": 0}]]},
+    "Find Reminders": {"main": [[{"node": "Has Reminders?", "type": "main", "index": 0}]]},
+    "Has Reminders?": {"main": [[{"node": "Prepare Text", "type": "main", "index": 0}], [{"node": "No Reminders", "type": "main", "index": 0}]]},
+    "Prepare Text": {"main": [[{"node": "Send Reminder", "type": "main", "index": 0}]]},
+    "Send Reminder": {"main": [[{"node": "Is 24h?", "type": "main", "index": 0}]]},
+    "Is 24h?": {"main": [[{"node": "Mark 24h Sent", "type": "main", "index": 0}], [{"node": "Mark 2h Sent", "type": "main", "index": 0}]]}
+  },
+  "settings": {"executionOrder": "v1"}
+}

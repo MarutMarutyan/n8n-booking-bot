@@ -1,0 +1,31 @@
+{
+  "description": "Структура данных мастеров для Google Sheets (лист Masters)",
+  "columns": ["id", "name_ru", "name_hy", "services", "active"],
+  "sample_data": [
+    {
+      "id": 1,
+      "name_ru": "Анна",
+      "name_hy": "Anna",
+      "services": "Маникюр,Педикюр",
+      "active": true
+    },
+    {
+      "id": 2,
+      "name_ru": "Мария",
+      "name_hy": "Maria",
+      "services": "Маникюр,Педикюр,Стрижка",
+      "active": true
+    },
+    {
+      "id": 3,
+      "name_ru": "Елена",
+      "name_hy": "Elena",
+      "services": "Стрижка",
+      "active": true
+    }
+  ],
+  "google_sheets_setup": {
+    "sheet_name": "Masters",
+    "header_row": ["id", "name_ru", "name_hy", "services", "active"]
+  }
+}

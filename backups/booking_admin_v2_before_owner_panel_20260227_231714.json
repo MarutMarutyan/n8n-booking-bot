@@ -1,0 +1,1064 @@
+{
+  "name": "booking_admin_v2",
+  "nodes": [
+    {
+      "id": "trig1",
+      "name": "AdminTrigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -400,
+        300
+      ],
+      "parameters": {
+        "updates": [
+          "message",
+          "callback_query"
+        ],
+        "additionalFields": {}
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "mMq3S8NuUQwrKfEf",
+          "name": "Ai automation studi Admin_bot"
+        }
+      }
+    },
+    {
+      "id": "ext1",
+      "name": "Extract Admin Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -200,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1",
+              "name": "chatId",
+              "value": "={{ $json.message ? $json.message.chat.id : $json.callback_query.from.id }}",
+              "type": "string"
+            },
+            {
+              "id": "e2",
+              "name": "text",
+              "value": "={{ $json.message ? $json.message.text : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "e3",
+              "name": "callbackData",
+              "value": "={{ $json.callback_query ? $json.callback_query.data : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "e4",
+              "name": "callbackQueryId",
+              "value": "={{ $json.callback_query ? $json.callback_query.id : '' }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "is1",
+      "name": "Is Start?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        0,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "cs1",
+              "leftValue": "={{ $json.text }}",
+              "rightValue": "/start",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "is2",
+      "name": "Is Confirm?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "cs2",
+              "leftValue": "={{ $json.callbackData }}",
+              "rightValue": "confirm_",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "is3",
+      "name": "Is Reject?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        0,
+        500
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "cs3",
+              "leftValue": "={{ $json.callbackData }}",
+              "rightValue": "reject_",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "menu1",
+      "name": "Admin Menu",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        100
+      ],
+      "parameters": {
+        "operation": "sendMessage",
+        "resource": "message",
+        "chatId": "={{ $json.chatId }}",
+        "text": "👋 Панель администратора\n\nВыберите раздел:",
+        "additionalFields": {
+          "appendAttribution": false
+        },
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "📋 Записи студии",
+                    "additionalFields": {
+                      "callback_data": "admin_bookings_all"
+                    }
+                  },
+                  {
+                    "text": "👥 Клиенты",
+                    "additionalFields": {
+                      "callback_data": "admin_clients"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "mMq3S8NuUQwrKfEf",
+          "name": "Ai automation studi Admin_bot"
+        }
+      }
+    },
+    {
+      "id": "pc1",
+      "name": "Parse Confirm",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst parts = item.callbackData.replace('confirm_', '').split('|');\nconst clientChatId = parts[0];\nconst bookingTs = parseInt(parts[1]);\nreturn [{ json: { clientChatId, bookingTs, callbackQueryId: item.callbackQueryId } }];"
+      }
+    },
+    {
+      "id": "pr1",
+      "name": "Parse Reject",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        500
+      ],
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst parts = item.callbackData.replace('reject_', '').split('|');\nconst clientChatId = parts[0];\nconst bookingTs = parseInt(parts[1]);\nreturn [{ json: { clientChatId, bookingTs, callbackQueryId: item.callbackQueryId } }];"
+      }
+    },
+    {
+      "id": "us1",
+      "name": "Update Confirmed",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        460,
+        300
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1pjiD5wM9s9tn6nFnbAG-rIsg7jHmuwGNUWhL1RgELBo",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 515595823,
+          "mode": "list",
+          "cachedResultName": "Bookings"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "booking_ts": "={{ $json.bookingTs }}",
+            "status": "confirmed"
+          },
+          "matchingColumns": [
+            "booking_ts"
+          ],
+          "schema": [
+            {
+              "id": "booking_ts",
+              "displayName": "booking_ts",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "ypGtvl5d70V4d3k3",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "id": "us2",
+      "name": "Update Cancelled",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        460,
+        500
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1pjiD5wM9s9tn6nFnbAG-rIsg7jHmuwGNUWhL1RgELBo",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 515595823,
+          "mode": "list",
+          "cachedResultName": "Bookings"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "booking_ts": "={{ $json.bookingTs }}",
+            "status": "cancelled"
+          },
+          "matchingColumns": [
+            "booking_ts"
+          ],
+          "schema": [
+            {
+              "id": "booking_ts",
+              "displayName": "booking_ts",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "ypGtvl5d70V4d3k3",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "id": "nc1",
+      "name": "Notify Confirmed",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        680,
+        300
+      ],
+      "parameters": {
+        "operation": "sendMessage",
+        "resource": "message",
+        "chatId": "={{ $('Parse Confirm').item.json.clientChatId }}",
+        "text": "✅ Ваша запись подтверждена!\n\nДо встречи!",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "id": "nr1",
+      "name": "Notify Rejected",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        680,
+        500
+      ],
+      "parameters": {
+        "operation": "sendMessage",
+        "resource": "message",
+        "chatId": "={{ $('Parse Reject').item.json.clientChatId }}",
+        "text": "❌ К сожалению, ваша запись отклонена.\n\nСвяжитесь с нами для уточнения.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "id": "is-bookings-001",
+      "name": "Is /bookings?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        880,
+        460
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-bookings-1",
+              "leftValue": "={{ $('Extract Admin Data').item.json.text }}",
+              "rightValue": "/bookings",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "get-all-bookings-001",
+      "name": "Get All Bookings",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        380
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://45.76.88.118:5678/webhook/booking/list",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "sk-booking-salon-2026-secret"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "all",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "has-admin-bookings-001",
+      "name": "Has Admin Bookings?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        380
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "cond-has-bookings",
+              "leftValue": "={{ $json.bookings.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "format-admin-bookings-001",
+      "name": "Format Admin Bookings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const bookings = $input.first().json.bookings;\n\nconst statusEmoji = {\n  'confirmed': '✅',\n  'cancelled': '❌',\n  'pending': '⏳'\n};\n\n// Sort by date desc\nconst sorted = [...bookings].sort((a, b) => {\n  const da = new Date(a.date + ' ' + a.time);\n  const db = new Date(b.date + ' ' + b.time);\n  return db - da;\n});\n\n// Take last 20\nconst recent = sorted.slice(0, 20);\n\nlet text = '📋 Записи студии (' + bookings.length + ' всего):\n\n';\n\nrecent.forEach((b, i) => {\n  const emoji = statusEmoji[b.status] || '⏳';\n  text += (i + 1) + '. ' + emoji + ' ' + b.date + ' ' + b.time + '\n';\n  text += '   👤 ' + b.name + ' | 💇 ' + b.service + '\n';\n  if (b.master_name) text += '   🧑‍💼 Мастер: ' + b.master_name + '\n';\n  text += '\n';\n});\n\nif (bookings.length > 20) {\n  text += '...и ещё ' + (bookings.length - 20) + ' записей';\n}\n\nreturn [{ json: { text: text.trim() } }];"
+      }
+    },
+    {
+      "id": "send-admin-bookings-001",
+      "name": "Send Admin Bookings List",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1760,
+        300
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "mMq3S8NuUQwrKfEf",
+          "name": "Ai automation studi Admin_bot"
+        }
+      },
+      "parameters": {
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "no-admin-bookings-001",
+      "name": "No Admin Bookings",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1540,
+        460
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "mMq3S8NuUQwrKfEf",
+          "name": "Ai automation studi Admin_bot"
+        }
+      },
+      "parameters": {
+        "chatId": "={{ $('Extract Admin Data').item.json.chatId }}",
+        "text": "📋 Записей пока нет.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "is-admin-bookings-cb",
+      "name": "Is Admin Bookings Cb?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        0,
+        700
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.callbackData }}",
+              "rightValue": "admin_bookings",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "is-admin-clients-cb",
+      "name": "Is Admin Clients Cb?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        0,
+        900
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.callbackData }}",
+              "rightValue": "admin_clients",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "get-bookings-for-admin",
+      "name": "Get Bookings For Admin",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        700
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://45.76.88.118:5678/webhook/booking/list",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "sk-booking-salon-2026-secret"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "all",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "filter-format-bookings",
+      "name": "Filter And Format Bookings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        700
+      ],
+      "parameters": {
+        "jsCode": "const callbackData = $('Extract Admin Data').item.json.callbackData;\nconst bookings = $input.first().json.bookings || [];\nconst today = new Date(); today.setHours(0,0,0,0);\nconst tomorrow = new Date(today); tomorrow.setDate(today.getDate()+1);\nconst weekEnd = new Date(today); weekEnd.setDate(today.getDate()+7);\nconst parseDate = (s) => {\n  if (!s) return null;\n  if (s.includes('.')) { const [d,m,y] = s.split('.'); return new Date(`${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`); }\n  return new Date(s);\n};\nconst toStr = (d) => d.toISOString().split('T')[0];\nlet filtered = bookings, label = 'Все записи';\nif (callbackData === 'admin_bookings_today') {\n  filtered = bookings.filter(b => { const d=parseDate(b.date); return d && toStr(d)===toStr(today); });\n  label = 'Сегодня';\n} else if (callbackData === 'admin_bookings_tomorrow') {\n  filtered = bookings.filter(b => { const d=parseDate(b.date); return d && toStr(d)===toStr(tomorrow); });\n  label = 'Завтра';\n} else if (callbackData === 'admin_bookings_week') {\n  filtered = bookings.filter(b => { const d=parseDate(b.date); return d && d>=today && d<weekEnd; });\n  label = 'Эта неделя';\n}\nconst sorted = [...filtered].sort((a,b) => { const da=parseDate(a.date),db=parseDate(b.date); return da-db; });\nconst em = { confirmed:'✅', cancelled:'❌', pending:'⏳' };\nlet text = sorted.length===0 ? `📋 ${label}: записей нет` : `📋 ${label} (${sorted.length}):\\n\\n`;\nsorted.slice(0,20).forEach((b,i) => {\n  text += `${i+1}. ${em[b.status]||'⏳'} ${b.date} ${b.time}\\n`;\n  text += `   👤 ${b.name} | 💇 ${b.service}\\n`;\n  if (b.master_name) text += `   🧑 ${b.master_name}\\n`;\n  text += '\\n';\n});\nif (sorted.length>20) text += `...и ещё ${sorted.length-20}`;\nreturn [{ json: { text: text.trim() } }];"
+      }
+    },
+    {
+      "id": "send-filtered-bookings",
+      "name": "Send Filtered Bookings",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        680,
+        700
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "mMq3S8NuUQwrKfEf",
+          "name": "Ai automation studi Admin_bot"
+        }
+      },
+      "parameters": {
+        "chatId": "={{ $('Extract Admin Data').item.json.chatId }}",
+        "text": "={{ $('Filter And Format Bookings').item.json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "📅 Сегодня",
+                    "additionalFields": {
+                      "callback_data": "admin_bookings_today"
+                    }
+                  },
+                  {
+                    "text": "📅 Завтра",
+                    "additionalFields": {
+                      "callback_data": "admin_bookings_tomorrow"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "📅 Неделя",
+                    "additionalFields": {
+                      "callback_data": "admin_bookings_week"
+                    }
+                  },
+                  {
+                    "text": "📋 Все",
+                    "additionalFields": {
+                      "callback_data": "admin_bookings_all"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "get-bookings-for-clients",
+      "name": "Get Bookings For Clients",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        900
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://45.76.88.118:5678/webhook/booking/list",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "sk-booking-salon-2026-secret"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "all",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "format-clients",
+      "name": "Format Clients",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        900
+      ],
+      "parameters": {
+        "jsCode": "const bookings = $input.first().json.bookings || [];\nconst clients = {};\nbookings.forEach(b => {\n  const key = b.chat_id || b.name || 'unknown';\n  if (!clients[key]) clients[key] = { name: b.name || 'Неизвестно', visits: 0, lastDate: '' };\n  clients[key].visits++;\n  if (!clients[key].lastDate || b.date > clients[key].lastDate) clients[key].lastDate = b.date;\n});\nconst sorted = Object.values(clients).sort((a,b) => b.visits - a.visits);\nlet text = `👥 Клиенты (${sorted.length}):\\n\\n`;\nsorted.slice(0,30).forEach((c,i) => {\n  text += `${i+1}. ${c.name}\\n`;\n  text += `   Визитов: ${c.visits} | Последний: ${c.lastDate||'—'}\\n\\n`;\n});\nif (sorted.length>30) text += `...и ещё ${sorted.length-30} клиентов`;\nreturn [{ json: { text: text.trim() } }];"
+      }
+    },
+    {
+      "id": "send-clients-list",
+      "name": "Send Clients List",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        680,
+        900
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "mMq3S8NuUQwrKfEf",
+          "name": "Ai automation studi Admin_bot"
+        }
+      },
+      "parameters": {
+        "chatId": "={{ $('Extract Admin Data').item.json.chatId }}",
+        "text": "={{ $('Format Clients').item.json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "AdminTrigger": {
+      "main": [
+        [
+          {
+            "node": "Extract Admin Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Admin Data": {
+      "main": [
+        [
+          {
+            "node": "Is Start?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Is Confirm?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Is Reject?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Is Admin Bookings Cb?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Is Admin Clients Cb?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Start?": {
+      "main": [
+        [
+          {
+            "node": "Admin Menu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is /bookings?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Confirm?": {
+      "main": [
+        [
+          {
+            "node": "Parse Confirm",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Is Reject?": {
+      "main": [
+        [
+          {
+            "node": "Parse Reject",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Parse Confirm": {
+      "main": [
+        [
+          {
+            "node": "Update Confirmed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Reject": {
+      "main": [
+        [
+          {
+            "node": "Update Cancelled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Confirmed": {
+      "main": [
+        [
+          {
+            "node": "Notify Confirmed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Cancelled": {
+      "main": [
+        [
+          {
+            "node": "Notify Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is /bookings?": {
+      "main": [
+        [
+          {
+            "node": "Get All Bookings",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Get All Bookings": {
+      "main": [
+        [
+          {
+            "node": "Has Admin Bookings?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Admin Bookings?": {
+      "main": [
+        [
+          {
+            "node": "Format Admin Bookings",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Admin Bookings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Admin Bookings": {
+      "main": [
+        [
+          {
+            "node": "Send Admin Bookings List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Admin Bookings Cb?": {
+      "main": [
+        [
+          {
+            "node": "Get Bookings For Admin",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Get Bookings For Admin": {
+      "main": [
+        [
+          {
+            "node": "Filter And Format Bookings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter And Format Bookings": {
+      "main": [
+        [
+          {
+            "node": "Send Filtered Bookings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Admin Clients Cb?": {
+      "main": [
+        [
+          {
+            "node": "Get Bookings For Clients",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Get Bookings For Clients": {
+      "main": [
+        [
+          {
+            "node": "Format Clients",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Clients": {
+      "main": [
+        [
+          {
+            "node": "Send Clients List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "staticData": {}
+}

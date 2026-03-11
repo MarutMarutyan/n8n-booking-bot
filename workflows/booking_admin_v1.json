@@ -1,0 +1,781 @@
+{
+  "name": "booking_admin_v1",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": ["message", "callback_query"],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [-400, 300],
+      "id": "admin-telegram-trigger",
+      "name": "Admin Telegram Trigger",
+      "webhookId": "admin-bot-trigger",
+      "credentials": {
+        "telegramApi": {
+          "id": "ADMIN_BOT_CREDENTIALS_ID",
+          "name": "Admin Bot Telegram"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "chatId",
+              "value": "={{ $json.message?.chat?.id || $json.callback_query?.message?.chat?.id }}",
+              "type": "number"
+            },
+            {
+              "id": "a2",
+              "name": "text",
+              "value": "={{ $json.message?.text || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "callbackData",
+              "value": "={{ $json.callback_query?.data || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "callbackQueryId",
+              "value": "={{ $json.callback_query?.id || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [-176, 300],
+      "id": "admin-extract-data",
+      "name": "Extract Data"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "check-start",
+              "leftValue": "={{ $json.text }}",
+              "rightValue": "/start",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [48, 100],
+      "id": "is-start-cmd",
+      "name": "Is /start?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Extract Data').item.json.chatId }}",
+        "text": "🔐 Админ-панель салона красоты\n\nДоступные команды:\n\n/today — записи на сегодня\n/tomorrow — записи на завтра\n/week — записи на неделю\n/all — все активные записи\n/masters — список мастеров\n/stats — статистика",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "📅 Сегодня",
+                    "additionalFields": {
+                      "callback_data": "bookings_today"
+                    }
+                  },
+                  {
+                    "text": "📅 Завтра",
+                    "additionalFields": {
+                      "callback_data": "bookings_tomorrow"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "📆 Неделя",
+                    "additionalFields": {
+                      "callback_data": "bookings_week"
+                    }
+                  },
+                  {
+                    "text": "📋 Все записи",
+                    "additionalFields": {
+                      "callback_data": "bookings_all"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "👩‍🔧 Мастера",
+                    "additionalFields": {
+                      "callback_data": "show_masters"
+                    }
+                  },
+                  {
+                    "text": "📊 Статистика",
+                    "additionalFields": {
+                      "callback_data": "show_stats"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [272, 100],
+      "id": "admin-menu",
+      "name": "Admin Menu",
+      "credentials": {
+        "telegramApi": {
+          "id": "ADMIN_BOT_CREDENTIALS_ID",
+          "name": "Admin Bot Telegram"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "check-today",
+              "leftValue": "={{ $json.text }}",
+              "rightValue": "/today",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "check-today-cb",
+              "leftValue": "={{ $json.callbackData }}",
+              "rightValue": "bookings_today",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [48, 300],
+      "id": "is-today-cmd",
+      "name": "Is /today?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "check-tomorrow",
+              "leftValue": "={{ $json.text }}",
+              "rightValue": "/tomorrow",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "check-tomorrow-cb",
+              "leftValue": "={{ $json.callbackData }}",
+              "rightValue": "bookings_tomorrow",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [48, 500],
+      "id": "is-tomorrow-cmd",
+      "name": "Is /tomorrow?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "check-week",
+              "leftValue": "={{ $json.text }}",
+              "rightValue": "/week",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "check-week-cb",
+              "leftValue": "={{ $json.callbackData }}",
+              "rightValue": "bookings_week",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [48, 700],
+      "id": "is-week-cmd",
+      "name": "Is /week?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "check-all",
+              "leftValue": "={{ $json.text }}",
+              "rightValue": "/all",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "check-all-cb",
+              "leftValue": "={{ $json.callbackData }}",
+              "rightValue": "bookings_all",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [48, 900],
+      "id": "is-all-cmd",
+      "name": "Is /all?"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://booking-n8n.duckdns.org/webhook/admin/bookings",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "YOUR_API_KEY_HERE"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filter",
+              "value": "today"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [272, 300],
+      "id": "get-today-bookings",
+      "name": "Get Today Bookings"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://booking-n8n.duckdns.org/webhook/admin/bookings",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "YOUR_API_KEY_HERE"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filter",
+              "value": "tomorrow"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [272, 500],
+      "id": "get-tomorrow-bookings",
+      "name": "Get Tomorrow Bookings"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://booking-n8n.duckdns.org/webhook/admin/bookings",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "YOUR_API_KEY_HERE"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filter",
+              "value": "week"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [272, 700],
+      "id": "get-week-bookings",
+      "name": "Get Week Bookings"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://booking-n8n.duckdns.org/webhook/admin/bookings",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "YOUR_API_KEY_HERE"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filter",
+              "value": "all"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [272, 900],
+      "id": "get-all-bookings",
+      "name": "Get All Bookings"
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst bookings = response.bookings || [];\nconst filter = response.filter || 'all';\nconst chatId = $('Extract Data').item.json.chatId;\n\nconst titles = {\n  today: '📅 Записи на сегодня',\n  tomorrow: '📅 Записи на завтра',\n  week: '📆 Записи на неделю',\n  all: '📋 Все активные записи'\n};\n\nif (bookings.length === 0) {\n  return {\n    text: `${titles[filter]}\\n\\n❌ Записей нет`,\n    chatId: chatId,\n    hasBookings: false\n  };\n}\n\nlet text = `${titles[filter]}\\n\\n`;\n\nbookings.forEach((b, i) => {\n  const statusEmoji = {\n    pending: '🟡',\n    confirmed: '🟢',\n    cancelled: '🔴',\n    completed: '✅'\n  };\n  \n  text += `${i + 1}. ${statusEmoji[b.status] || '⚪'} ${b.service}`;\n  if (b.master_name) text += ` — ${b.master_name}`;\n  text += `\\n   👤 ${b.name}`;\n  text += `\\n   📅 ${b.date} в ${b.time}`;\n  text += `\\n   📱 ID: ${b.chat_id}`;\n  if (b.status === 'pending') {\n    text += `\\n   [Подтвердить: /confirm_${b.row_number}]`;\n  }\n  text += '\\n\\n';\n});\n\ntext += `Всего: ${bookings.length}`;\n\nreturn {\n  text: text,\n  chatId: chatId,\n  hasBookings: true,\n  count: bookings.length\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [496, 500],
+      "id": "format-bookings-admin",
+      "name": "Format Bookings for Admin"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🔄 Обновить",
+                    "additionalFields": {
+                      "callback_data": "={{ 'bookings_' + $('Format Bookings for Admin').item.json.filter || 'today' }}"
+                    }
+                  },
+                  {
+                    "text": "🏠 Меню",
+                    "additionalFields": {
+                      "callback_data": "admin_menu"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [720, 500],
+      "id": "send-bookings-admin",
+      "name": "Send Bookings to Admin",
+      "credentials": {
+        "telegramApi": {
+          "id": "ADMIN_BOT_CREDENTIALS_ID",
+          "name": "Admin Bot Telegram"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "check-masters",
+              "leftValue": "={{ $json.text }}",
+              "rightValue": "/masters",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "check-masters-cb",
+              "leftValue": "={{ $json.callbackData }}",
+              "rightValue": "show_masters",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [48, 1100],
+      "id": "is-masters-cmd",
+      "name": "Is /masters?"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://booking-n8n.duckdns.org/webhook/masters/list",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "YOUR_API_KEY_HERE"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [272, 1100],
+      "id": "get-masters-admin",
+      "name": "Get Masters"
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst masters = response.masters || [];\nconst chatId = $('Extract Data').item.json.chatId;\n\nif (masters.length === 0) {\n  return {\n    text: '👩‍🔧 Мастера\\n\\n❌ Мастера не найдены',\n    chatId: chatId\n  };\n}\n\nlet text = '👩‍🔧 Список мастеров\\n\\n';\n\nmasters.forEach((m, i) => {\n  const status = m.active ? '🟢' : '🔴';\n  text += `${i + 1}. ${status} ${m.name_ru}`;\n  if (m.name_hy && m.name_hy !== m.name_ru) {\n    text += ` (${m.name_hy})`;\n  }\n  text += `\\n   Услуги: ${m.services}`;\n  text += '\\n\\n';\n});\n\nreturn {\n  text: text,\n  chatId: chatId\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [496, 1100],
+      "id": "format-masters-admin",
+      "name": "Format Masters"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🏠 Меню",
+                    "additionalFields": {
+                      "callback_data": "admin_menu"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [720, 1100],
+      "id": "send-masters-admin",
+      "name": "Send Masters",
+      "credentials": {
+        "telegramApi": {
+          "id": "ADMIN_BOT_CREDENTIALS_ID",
+          "name": "Admin Bot Telegram"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "check-confirm",
+              "leftValue": "={{ $json.text }}",
+              "rightValue": "/confirm_",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [48, 1300],
+      "id": "is-confirm-cmd",
+      "name": "Is /confirm_?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://booking-n8n.duckdns.org/webhook/admin/confirm",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "YOUR_API_KEY_HERE"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"row_number\": {{ $('Extract Data').item.json.text.replace('/confirm_', '') }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [272, 1300],
+      "id": "confirm-booking-admin",
+      "name": "Confirm Booking"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Extract Data').item.json.chatId }}",
+        "text": "=✅ Запись #{{ $('Extract Data').item.json.text.replace('/confirm_', '') }} подтверждена",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [496, 1300],
+      "id": "send-confirm-result",
+      "name": "Send Confirm Result",
+      "credentials": {
+        "telegramApi": {
+          "id": "ADMIN_BOT_CREDENTIALS_ID",
+          "name": "Admin Bot Telegram"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "check-admin-menu",
+              "leftValue": "={{ $json.callbackData }}",
+              "rightValue": "admin_menu",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [48, 1500],
+      "id": "is-admin-menu-cb",
+      "name": "Is Admin Menu Callback?"
+    }
+  ],
+  "connections": {
+    "Admin Telegram Trigger": {
+      "main": [["Extract Data"]]
+    },
+    "Extract Data": {
+      "main": [
+        ["Is /start?", "Is /today?", "Is /tomorrow?", "Is /week?", "Is /all?", "Is /masters?", "Is /confirm_?", "Is Admin Menu Callback?"]
+      ]
+    },
+    "Is /start?": {
+      "main": [["Admin Menu"], []]
+    },
+    "Is Admin Menu Callback?": {
+      "main": [["Admin Menu"], []]
+    },
+    "Is /today?": {
+      "main": [["Get Today Bookings"], []]
+    },
+    "Is /tomorrow?": {
+      "main": [["Get Tomorrow Bookings"], []]
+    },
+    "Is /week?": {
+      "main": [["Get Week Bookings"], []]
+    },
+    "Is /all?": {
+      "main": [["Get All Bookings"], []]
+    },
+    "Get Today Bookings": {
+      "main": [["Format Bookings for Admin"]]
+    },
+    "Get Tomorrow Bookings": {
+      "main": [["Format Bookings for Admin"]]
+    },
+    "Get Week Bookings": {
+      "main": [["Format Bookings for Admin"]]
+    },
+    "Get All Bookings": {
+      "main": [["Format Bookings for Admin"]]
+    },
+    "Format Bookings for Admin": {
+      "main": [["Send Bookings to Admin"]]
+    },
+    "Is /masters?": {
+      "main": [["Get Masters"], []]
+    },
+    "Get Masters": {
+      "main": [["Format Masters"]]
+    },
+    "Format Masters": {
+      "main": [["Send Masters"]]
+    },
+    "Is /confirm_?": {
+      "main": [["Confirm Booking"], []]
+    },
+    "Confirm Booking": {
+      "main": [["Send Confirm Result"]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "description": "Админ-бот для управления записями салона красоты",
+    "setup_instructions": [
+      "1. Создать нового бота через @BotFather",
+      "2. Получить токен и добавить в n8n как новые Telegram credentials",
+      "3. Заменить ADMIN_BOT_CREDENTIALS_ID на ID новых credentials",
+      "4. Активировать workflow"
+    ]
+  }
+}

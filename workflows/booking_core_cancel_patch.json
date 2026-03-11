@@ -1,0 +1,257 @@
+{
+  "meta": {
+    "description": "Патч для booking_core - endpoints для просмотра и отмены записей",
+    "add_to": "booking_core_v1.json"
+  },
+  "new_endpoints": [
+    {
+      "name": "GET /bookings/user/:chatId",
+      "description": "Получить все записи пользователя по chat_id",
+      "nodes": [
+        {
+          "parameters": {
+            "httpMethod": "GET",
+            "path": "bookings/user/:chatId",
+            "authentication": "headerAuth",
+            "responseMode": "responseNode",
+            "options": {}
+          },
+          "type": "n8n-nodes-base.webhook",
+          "typeVersion": 2,
+          "position": [0, 400],
+          "id": "webhook-user-bookings",
+          "name": "Webhook User Bookings",
+          "webhookId": "user-bookings-001"
+        },
+        {
+          "parameters": {
+            "operation": "read",
+            "documentId": {
+              "__rl": true,
+              "value": "YOUR_GOOGLE_SHEET_ID",
+              "mode": "id"
+            },
+            "sheetName": {
+              "__rl": true,
+              "value": "Bookings",
+              "mode": "list"
+            },
+            "filtersUI": {
+              "values": [
+                {
+                  "lookupColumn": "chat_id",
+                  "lookupValue": "={{ $json.params.chatId }}"
+                }
+              ]
+            },
+            "options": {
+              "returnAllMatches": {
+                "returnAll": true
+              }
+            }
+          },
+          "type": "n8n-nodes-base.googleSheets",
+          "typeVersion": 4.4,
+          "position": [224, 400],
+          "id": "read-user-bookings",
+          "name": "Read User Bookings",
+          "credentials": {
+            "googleSheetsOAuth2Api": {
+              "id": "YOUR_CREDENTIALS_ID",
+              "name": "Google Sheets account"
+            }
+          }
+        },
+        {
+          "parameters": {
+            "jsCode": "const items = $input.all();\nconst chatId = $('Webhook User Bookings').item.json.params.chatId;\n\n// Google Sheets возвращает row_number начиная с 2 (1 - заголовок)\nconst bookings = items.map((item, index) => {\n  const b = item.json;\n  return {\n    row_number: index + 2, // +2 потому что 1 строка - заголовок\n    chat_id: b.chat_id,\n    name: b.name,\n    service: b.service,\n    master_id: b.master_id || null,\n    master_name: b.master_name || null,\n    date: b.date,\n    time: b.time,\n    status: b.status || 'pending',\n    language: b.language || 'ru',\n    created_at: b.created_at\n  };\n});\n\n// Сортируем по дате (новые сверху)\nbookings.sort((a, b) => {\n  const dateA = a.date.split('.').reverse().join('-');\n  const dateB = b.date.split('.').reverse().join('-');\n  return dateB.localeCompare(dateA);\n});\n\nreturn {\n  ok: true,\n  chat_id: chatId,\n  bookings: bookings,\n  total: bookings.length\n};"
+          },
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [448, 400],
+          "id": "format-user-bookings",
+          "name": "Format User Bookings"
+        },
+        {
+          "parameters": {
+            "respondWith": "json",
+            "responseBody": "={{ JSON.stringify($json) }}",
+            "options": {
+              "responseHeaders": {
+                "entries": [
+                  {
+                    "name": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              }
+            }
+          },
+          "type": "n8n-nodes-base.respondToWebhook",
+          "typeVersion": 1.1,
+          "position": [672, 400],
+          "id": "respond-user-bookings",
+          "name": "Respond User Bookings"
+        }
+      ],
+      "connections": {
+        "Webhook User Bookings": {
+          "main": [["Read User Bookings"]]
+        },
+        "Read User Bookings": {
+          "main": [["Format User Bookings"]]
+        },
+        "Format User Bookings": {
+          "main": [["Respond User Bookings"]]
+        }
+      }
+    },
+    {
+      "name": "POST /booking/cancel",
+      "description": "Отменить запись по row_number",
+      "nodes": [
+        {
+          "parameters": {
+            "httpMethod": "POST",
+            "path": "booking/cancel",
+            "authentication": "headerAuth",
+            "responseMode": "responseNode",
+            "options": {}
+          },
+          "type": "n8n-nodes-base.webhook",
+          "typeVersion": 2,
+          "position": [0, 600],
+          "id": "webhook-cancel-booking",
+          "name": "Webhook Cancel Booking",
+          "webhookId": "cancel-booking-001"
+        },
+        {
+          "parameters": {
+            "assignments": {
+              "assignments": [
+                {
+                  "id": "c1",
+                  "name": "rowNumber",
+                  "value": "={{ $json.body.row_number }}",
+                  "type": "number"
+                },
+                {
+                  "id": "c2",
+                  "name": "chatId",
+                  "value": "={{ $json.body.chat_id }}",
+                  "type": "number"
+                }
+              ]
+            },
+            "options": {}
+          },
+          "type": "n8n-nodes-base.set",
+          "typeVersion": 3.4,
+          "position": [224, 600],
+          "id": "extract-cancel-params",
+          "name": "Extract Cancel Params"
+        },
+        {
+          "parameters": {
+            "operation": "update",
+            "documentId": {
+              "__rl": true,
+              "value": "YOUR_GOOGLE_SHEET_ID",
+              "mode": "id"
+            },
+            "sheetName": {
+              "__rl": true,
+              "value": "Bookings",
+              "mode": "list"
+            },
+            "columns": {
+              "mappingMode": "defineBelow",
+              "value": {
+                "status": "cancelled"
+              },
+              "matchingColumns": [],
+              "schema": [
+                {
+                  "id": "status",
+                  "displayName": "status",
+                  "type": "string"
+                }
+              ]
+            },
+            "options": {
+              "cellFormat": "USER_ENTERED",
+              "handlingExtraData": "ignoreIt",
+              "dataLocationOnSheet": {
+                "rangeDefinition": "specifyRangeA1",
+                "range": "=Bookings!A{{ $json.rowNumber }}:Z{{ $json.rowNumber }}"
+              }
+            }
+          },
+          "type": "n8n-nodes-base.googleSheets",
+          "typeVersion": 4.4,
+          "position": [448, 600],
+          "id": "update-booking-status",
+          "name": "Update Booking Status",
+          "credentials": {
+            "googleSheetsOAuth2Api": {
+              "id": "YOUR_CREDENTIALS_ID",
+              "name": "Google Sheets account"
+            }
+          }
+        },
+        {
+          "parameters": {
+            "jsCode": "const rowNumber = $('Extract Cancel Params').item.json.rowNumber;\nconst chatId = $('Extract Cancel Params').item.json.chatId;\n\nreturn {\n  ok: true,\n  message: 'Booking cancelled successfully',\n  row_number: rowNumber,\n  chat_id: chatId\n};"
+          },
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [672, 600],
+          "id": "prepare-cancel-response",
+          "name": "Prepare Cancel Response"
+        },
+        {
+          "parameters": {
+            "respondWith": "json",
+            "responseBody": "={{ JSON.stringify($json) }}",
+            "options": {
+              "responseHeaders": {
+                "entries": [
+                  {
+                    "name": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              }
+            }
+          },
+          "type": "n8n-nodes-base.respondToWebhook",
+          "typeVersion": 1.1,
+          "position": [896, 600],
+          "id": "respond-cancel-booking",
+          "name": "Respond Cancel Booking"
+        }
+      ],
+      "connections": {
+        "Webhook Cancel Booking": {
+          "main": [["Extract Cancel Params"]]
+        },
+        "Extract Cancel Params": {
+          "main": [["Update Booking Status"]]
+        },
+        "Update Booking Status": {
+          "main": [["Prepare Cancel Response"]]
+        },
+        "Prepare Cancel Response": {
+          "main": [["Respond Cancel Booking"]]
+        }
+      }
+    }
+  ],
+  "google_sheets_update": {
+    "Bookings_sheet": {
+      "add_column": "status",
+      "values": ["pending", "confirmed", "cancelled", "completed"],
+      "default": "pending"
+    }
+  }
+}

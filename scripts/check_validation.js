@@ -1,0 +1,14 @@
+const fs = require('fs');
+const raw = fs.readFileSync('C:/Users/Dell/.claude/projects/c--Users-Dell-Documents-Projects-n8n-claude-agents/7eebe3b7-e958-4105-a0a5-a42bac46f787/tool-results/toolu_01Kp3ZPfBEBjeFqxSJfAMFkq.json', 'utf8');
+const arr = JSON.parse(raw);
+const result = JSON.parse(arr[0].text);
+const errors = result.data.errors || [];
+const scheduleNames = new Set(['Is Owner Schedule','Is Sch Create','Set State Sch Mst','Read Masters Sch','Format Masters Sch','Send Masters Sch','Read State Sch Create','Create Default Rows','Append Default Sch','Format Sch Created','Send Sch Created','Is Sch Mst Step','Is Sch Day Step','Read All Masters Sch','Parse Master Sch','Set State Sch Day','Read Master Schedule','Filter Master Sch','Has Schedule','Format Schedule','Send Schedule','No Schedule Msg','Parse Day Cmd','Read Sch For Edit','Filter Sch For Edit','Apply Day Change','Update Sch Row','Read Sch Refresh','Filter Sch Refresh','Format Sch Refresh','Send Sch Refresh']);
+const newErrs = errors.filter(e => scheduleNames.has(e.nodeName));
+const oldErrs = errors.filter(e => !scheduleNames.has(e.nodeName));
+console.log('=== NEW node errors:', newErrs.length, '===');
+if (newErrs.length) console.log(JSON.stringify(newErrs, null, 2));
+else console.log('NONE - all new nodes pass validation!');
+console.log('\n=== OLD node error nodes ===');
+console.log([...new Set(oldErrs.map(e => e.nodeName))]);
+console.log('\nSummary: valid connections', result.data.summary.validConnections, '/', result.data.summary.totalNodes, '| errors:', result.data.summary.errorCount);

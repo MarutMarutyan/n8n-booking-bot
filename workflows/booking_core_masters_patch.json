@@ -1,0 +1,216 @@
+{
+  "meta": {
+    "description": "Патч для booking_core - добавление endpoints для мастеров",
+    "add_to": "booking_core_v1.json"
+  },
+  "new_endpoints": [
+    {
+      "name": "GET /masters/list",
+      "description": "Получить список всех активных мастеров",
+      "nodes": [
+        {
+          "parameters": {
+            "httpMethod": "GET",
+            "path": "masters/list",
+            "authentication": "headerAuth",
+            "responseMode": "responseNode",
+            "options": {}
+          },
+          "type": "n8n-nodes-base.webhook",
+          "typeVersion": 2,
+          "position": [0, 0],
+          "id": "webhook-masters-list",
+          "name": "Webhook Masters List",
+          "webhookId": "masters-list-001"
+        },
+        {
+          "parameters": {
+            "operation": "read",
+            "documentId": {
+              "__rl": true,
+              "value": "YOUR_GOOGLE_SHEET_ID",
+              "mode": "id"
+            },
+            "sheetName": {
+              "__rl": true,
+              "value": "Masters",
+              "mode": "list"
+            },
+            "options": {}
+          },
+          "type": "n8n-nodes-base.googleSheets",
+          "typeVersion": 4.4,
+          "position": [224, 0],
+          "id": "read-masters-sheet",
+          "name": "Read Masters Sheet",
+          "credentials": {
+            "googleSheetsOAuth2Api": {
+              "id": "YOUR_CREDENTIALS_ID",
+              "name": "Google Sheets account"
+            }
+          }
+        },
+        {
+          "parameters": {
+            "jsCode": "const masters = $input.all().map(item => item.json);\n\n// Фильтруем только активных\nconst activeMasters = masters.filter(m => m.active === true || m.active === 'true' || m.active === 'TRUE');\n\nreturn {\n  ok: true,\n  masters: activeMasters.map(m => ({\n    id: parseInt(m.id),\n    name_ru: m.name_ru,\n    name_hy: m.name_hy || m.name_ru,\n    services: m.services,\n    active: true\n  }))\n};"
+          },
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [448, 0],
+          "id": "format-masters-response",
+          "name": "Format Masters Response"
+        },
+        {
+          "parameters": {
+            "respondWith": "json",
+            "responseBody": "={{ JSON.stringify($json) }}",
+            "options": {
+              "responseHeaders": {
+                "entries": [
+                  {
+                    "name": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              }
+            }
+          },
+          "type": "n8n-nodes-base.respondToWebhook",
+          "typeVersion": 1.1,
+          "position": [672, 0],
+          "id": "respond-masters-list",
+          "name": "Respond Masters List"
+        }
+      ],
+      "connections": {
+        "Webhook Masters List": {
+          "main": [["Read Masters Sheet"]]
+        },
+        "Read Masters Sheet": {
+          "main": [["Format Masters Response"]]
+        },
+        "Format Masters Response": {
+          "main": [["Respond Masters List"]]
+        }
+      }
+    },
+    {
+      "name": "GET /masters/:id",
+      "description": "Получить данные конкретного мастера по ID",
+      "nodes": [
+        {
+          "parameters": {
+            "httpMethod": "GET",
+            "path": "masters/:masterId",
+            "authentication": "headerAuth",
+            "responseMode": "responseNode",
+            "options": {}
+          },
+          "type": "n8n-nodes-base.webhook",
+          "typeVersion": 2,
+          "position": [0, 200],
+          "id": "webhook-master-by-id",
+          "name": "Webhook Master By ID",
+          "webhookId": "master-by-id-001"
+        },
+        {
+          "parameters": {
+            "operation": "read",
+            "documentId": {
+              "__rl": true,
+              "value": "YOUR_GOOGLE_SHEET_ID",
+              "mode": "id"
+            },
+            "sheetName": {
+              "__rl": true,
+              "value": "Masters",
+              "mode": "list"
+            },
+            "filtersUI": {
+              "values": [
+                {
+                  "lookupColumn": "id",
+                  "lookupValue": "={{ $json.params.masterId }}"
+                }
+              ]
+            },
+            "options": {}
+          },
+          "type": "n8n-nodes-base.googleSheets",
+          "typeVersion": 4.4,
+          "position": [224, 200],
+          "id": "read-master-by-id",
+          "name": "Read Master By ID",
+          "credentials": {
+            "googleSheetsOAuth2Api": {
+              "id": "YOUR_CREDENTIALS_ID",
+              "name": "Google Sheets account"
+            }
+          }
+        },
+        {
+          "parameters": {
+            "jsCode": "const masters = $input.all().map(item => item.json);\n\nif (masters.length === 0) {\n  return {\n    ok: false,\n    error: 'Master not found'\n  };\n}\n\nconst m = masters[0];\nreturn {\n  ok: true,\n  id: parseInt(m.id),\n  name_ru: m.name_ru,\n  name_hy: m.name_hy || m.name_ru,\n  services: m.services,\n  active: m.active === true || m.active === 'true' || m.active === 'TRUE'\n};"
+          },
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [448, 200],
+          "id": "format-master-response",
+          "name": "Format Master Response"
+        },
+        {
+          "parameters": {
+            "respondWith": "json",
+            "responseBody": "={{ JSON.stringify($json) }}",
+            "options": {
+              "responseHeaders": {
+                "entries": [
+                  {
+                    "name": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              }
+            }
+          },
+          "type": "n8n-nodes-base.respondToWebhook",
+          "typeVersion": 1.1,
+          "position": [672, 200],
+          "id": "respond-master-by-id",
+          "name": "Respond Master By ID"
+        }
+      ],
+      "connections": {
+        "Webhook Master By ID": {
+          "main": [["Read Master By ID"]]
+        },
+        "Read Master By ID": {
+          "main": [["Format Master Response"]]
+        },
+        "Format Master Response": {
+          "main": [["Respond Master By ID"]]
+        }
+      }
+    }
+  ],
+  "google_sheets_setup": {
+    "new_sheet": "Masters",
+    "columns": [
+      {"name": "id", "type": "number", "description": "Уникальный ID мастера"},
+      {"name": "name_ru", "type": "string", "description": "Имя на русском"},
+      {"name": "name_hy", "type": "string", "description": "Имя на армянском (транслит)"},
+      {"name": "services", "type": "string", "description": "Услуги через запятую: Маникюр,Педикюр,Стрижка"},
+      {"name": "active", "type": "boolean", "description": "Активен ли мастер"}
+    ],
+    "sample_rows": [
+      {"id": 1, "name_ru": "Анна", "name_hy": "Anna", "services": "Маникюр,Педикюр", "active": "TRUE"},
+      {"id": 2, "name_ru": "Мария", "name_hy": "Maria", "services": "Маникюр,Педикюр,Стрижка", "active": "TRUE"},
+      {"id": 3, "name_ru": "Елена", "name_hy": "Elena", "services": "Стрижка", "active": "TRUE"}
+    ]
+  },
+  "update_booking_create": {
+    "description": "Обновить endpoint POST /booking/create - добавить поля master_id и master_name",
+    "new_fields_in_request": ["master_id", "master_name"],
+    "new_columns_in_bookings_sheet": ["master_id", "master_name"]
+  }
+}

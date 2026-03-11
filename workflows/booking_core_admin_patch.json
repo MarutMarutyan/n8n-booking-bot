@@ -1,0 +1,315 @@
+{
+  "meta": {
+    "description": "Патч для booking_core - endpoints для админ-бота",
+    "add_to": "booking_core_v1.json"
+  },
+  "new_endpoints": [
+    {
+      "name": "GET /admin/bookings",
+      "description": "Получить записи с фильтром (today/tomorrow/week/all)",
+      "nodes": [
+        {
+          "parameters": {
+            "httpMethod": "GET",
+            "path": "admin/bookings",
+            "authentication": "headerAuth",
+            "responseMode": "responseNode",
+            "options": {}
+          },
+          "type": "n8n-nodes-base.webhook",
+          "typeVersion": 2,
+          "position": [0, 800],
+          "id": "webhook-admin-bookings",
+          "name": "Webhook Admin Bookings",
+          "webhookId": "admin-bookings-001"
+        },
+        {
+          "parameters": {
+            "operation": "read",
+            "documentId": {
+              "__rl": true,
+              "value": "YOUR_GOOGLE_SHEET_ID",
+              "mode": "id"
+            },
+            "sheetName": {
+              "__rl": true,
+              "value": "Bookings",
+              "mode": "list"
+            },
+            "options": {
+              "returnAllMatches": {
+                "returnAll": true
+              }
+            }
+          },
+          "type": "n8n-nodes-base.googleSheets",
+          "typeVersion": 4.4,
+          "position": [224, 800],
+          "id": "read-all-bookings-admin",
+          "name": "Read All Bookings",
+          "credentials": {
+            "googleSheetsOAuth2Api": {
+              "id": "YOUR_CREDENTIALS_ID",
+              "name": "Google Sheets account"
+            }
+          }
+        },
+        {
+          "parameters": {
+            "jsCode": "const items = $input.all();\nconst filter = $('Webhook Admin Bookings').item.json.query.filter || 'all';\n\n// Получаем текущую дату\nconst now = new Date();\nconst today = now.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\\//g, '.');\n\nconst tomorrow = new Date(now);\ntomorrow.setDate(tomorrow.getDate() + 1);\nconst tomorrowStr = tomorrow.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\\//g, '.');\n\nconst weekEnd = new Date(now);\nweekEnd.setDate(weekEnd.getDate() + 7);\n\n// Преобразуем дату из ДД.ММ.ГГГГ в Date объект\nfunction parseDate(dateStr) {\n  if (!dateStr) return null;\n  const parts = dateStr.split('.');\n  if (parts.length !== 3) return null;\n  return new Date(parts[2], parts[1] - 1, parts[0]);\n}\n\nconst allBookings = items.map((item, index) => ({\n  row_number: index + 2,\n  ...item.json\n}));\n\n// Фильтруем только активные (не cancelled)\nlet filtered = allBookings.filter(b => b.status !== 'cancelled');\n\n// Применяем фильтр по дате\nswitch (filter) {\n  case 'today':\n    filtered = filtered.filter(b => b.date === today);\n    break;\n  case 'tomorrow':\n    filtered = filtered.filter(b => b.date === tomorrowStr);\n    break;\n  case 'week':\n    filtered = filtered.filter(b => {\n      const bookingDate = parseDate(b.date);\n      return bookingDate && bookingDate >= now && bookingDate <= weekEnd;\n    });\n    break;\n  case 'all':\n  default:\n    // Показываем все активные\n    break;\n}\n\n// Сортируем по дате и времени\nfiltered.sort((a, b) => {\n  const dateA = parseDate(a.date);\n  const dateB = parseDate(b.date);\n  if (!dateA || !dateB) return 0;\n  if (dateA.getTime() !== dateB.getTime()) {\n    return dateA.getTime() - dateB.getTime();\n  }\n  return (a.time || '').localeCompare(b.time || '');\n});\n\nreturn {\n  ok: true,\n  filter: filter,\n  date_today: today,\n  date_tomorrow: tomorrowStr,\n  bookings: filtered,\n  total: filtered.length\n};"
+          },
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [448, 800],
+          "id": "filter-bookings-admin",
+          "name": "Filter Bookings"
+        },
+        {
+          "parameters": {
+            "respondWith": "json",
+            "responseBody": "={{ JSON.stringify($json) }}",
+            "options": {
+              "responseHeaders": {
+                "entries": [
+                  {
+                    "name": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              }
+            }
+          },
+          "type": "n8n-nodes-base.respondToWebhook",
+          "typeVersion": 1.1,
+          "position": [672, 800],
+          "id": "respond-admin-bookings",
+          "name": "Respond Admin Bookings"
+        }
+      ],
+      "connections": {
+        "Webhook Admin Bookings": {
+          "main": [["Read All Bookings"]]
+        },
+        "Read All Bookings": {
+          "main": [["Filter Bookings"]]
+        },
+        "Filter Bookings": {
+          "main": [["Respond Admin Bookings"]]
+        }
+      }
+    },
+    {
+      "name": "POST /admin/confirm",
+      "description": "Подтвердить запись (изменить статус на confirmed)",
+      "nodes": [
+        {
+          "parameters": {
+            "httpMethod": "POST",
+            "path": "admin/confirm",
+            "authentication": "headerAuth",
+            "responseMode": "responseNode",
+            "options": {}
+          },
+          "type": "n8n-nodes-base.webhook",
+          "typeVersion": 2,
+          "position": [0, 1000],
+          "id": "webhook-admin-confirm",
+          "name": "Webhook Admin Confirm",
+          "webhookId": "admin-confirm-001"
+        },
+        {
+          "parameters": {
+            "operation": "update",
+            "documentId": {
+              "__rl": true,
+              "value": "YOUR_GOOGLE_SHEET_ID",
+              "mode": "id"
+            },
+            "sheetName": {
+              "__rl": true,
+              "value": "Bookings",
+              "mode": "list"
+            },
+            "columns": {
+              "mappingMode": "defineBelow",
+              "value": {
+                "status": "confirmed"
+              },
+              "matchingColumns": [],
+              "schema": [
+                {
+                  "id": "status",
+                  "displayName": "status",
+                  "type": "string"
+                }
+              ]
+            },
+            "options": {
+              "cellFormat": "USER_ENTERED",
+              "dataLocationOnSheet": {
+                "rangeDefinition": "specifyRangeA1",
+                "range": "=Bookings!A{{ $json.body.row_number }}:Z{{ $json.body.row_number }}"
+              }
+            }
+          },
+          "type": "n8n-nodes-base.googleSheets",
+          "typeVersion": 4.4,
+          "position": [224, 1000],
+          "id": "update-status-confirmed",
+          "name": "Update Status to Confirmed",
+          "credentials": {
+            "googleSheetsOAuth2Api": {
+              "id": "YOUR_CREDENTIALS_ID",
+              "name": "Google Sheets account"
+            }
+          }
+        },
+        {
+          "parameters": {
+            "respondWith": "json",
+            "responseBody": "={{ JSON.stringify({ ok: true, message: 'Booking confirmed', row_number: $('Webhook Admin Confirm').item.json.body.row_number }) }}",
+            "options": {
+              "responseHeaders": {
+                "entries": [
+                  {
+                    "name": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              }
+            }
+          },
+          "type": "n8n-nodes-base.respondToWebhook",
+          "typeVersion": 1.1,
+          "position": [448, 1000],
+          "id": "respond-admin-confirm",
+          "name": "Respond Admin Confirm"
+        }
+      ],
+      "connections": {
+        "Webhook Admin Confirm": {
+          "main": [["Update Status to Confirmed"]]
+        },
+        "Update Status to Confirmed": {
+          "main": [["Respond Admin Confirm"]]
+        }
+      }
+    },
+    {
+      "name": "GET /admin/stats",
+      "description": "Получить статистику записей",
+      "nodes": [
+        {
+          "parameters": {
+            "httpMethod": "GET",
+            "path": "admin/stats",
+            "authentication": "headerAuth",
+            "responseMode": "responseNode",
+            "options": {}
+          },
+          "type": "n8n-nodes-base.webhook",
+          "typeVersion": 2,
+          "position": [0, 1200],
+          "id": "webhook-admin-stats",
+          "name": "Webhook Admin Stats",
+          "webhookId": "admin-stats-001"
+        },
+        {
+          "parameters": {
+            "operation": "read",
+            "documentId": {
+              "__rl": true,
+              "value": "YOUR_GOOGLE_SHEET_ID",
+              "mode": "id"
+            },
+            "sheetName": {
+              "__rl": true,
+              "value": "Bookings",
+              "mode": "list"
+            },
+            "options": {
+              "returnAllMatches": {
+                "returnAll": true
+              }
+            }
+          },
+          "type": "n8n-nodes-base.googleSheets",
+          "typeVersion": 4.4,
+          "position": [224, 1200],
+          "id": "read-all-for-stats",
+          "name": "Read All for Stats",
+          "credentials": {
+            "googleSheetsOAuth2Api": {
+              "id": "YOUR_CREDENTIALS_ID",
+              "name": "Google Sheets account"
+            }
+          }
+        },
+        {
+          "parameters": {
+            "jsCode": "const items = $input.all();\nconst bookings = items.map(i => i.json);\n\n// Считаем статистику\nconst stats = {\n  total: bookings.length,\n  by_status: {\n    pending: 0,\n    confirmed: 0,\n    cancelled: 0,\n    completed: 0\n  },\n  by_service: {},\n  by_master: {}\n};\n\nbookings.forEach(b => {\n  // По статусу\n  const status = b.status || 'pending';\n  stats.by_status[status] = (stats.by_status[status] || 0) + 1;\n  \n  // По услуге\n  const service = b.service || 'Unknown';\n  stats.by_service[service] = (stats.by_service[service] || 0) + 1;\n  \n  // По мастеру\n  const master = b.master_name || 'Не указан';\n  stats.by_master[master] = (stats.by_master[master] || 0) + 1;\n});\n\n// Активные записи (не cancelled)\nstats.active = stats.total - stats.by_status.cancelled;\n\nreturn {\n  ok: true,\n  stats: stats\n};"
+          },
+          "type": "n8n-nodes-base.code",
+          "typeVersion": 2,
+          "position": [448, 1200],
+          "id": "calc-stats",
+          "name": "Calculate Stats"
+        },
+        {
+          "parameters": {
+            "respondWith": "json",
+            "responseBody": "={{ JSON.stringify($json) }}",
+            "options": {
+              "responseHeaders": {
+                "entries": [
+                  {
+                    "name": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              }
+            }
+          },
+          "type": "n8n-nodes-base.respondToWebhook",
+          "typeVersion": 1.1,
+          "position": [672, 1200],
+          "id": "respond-admin-stats",
+          "name": "Respond Admin Stats"
+        }
+      ],
+      "connections": {
+        "Webhook Admin Stats": {
+          "main": [["Read All for Stats"]]
+        },
+        "Read All for Stats": {
+          "main": [["Calculate Stats"]]
+        },
+        "Calculate Stats": {
+          "main": [["Respond Admin Stats"]]
+        }
+      }
+    }
+  ],
+  "notify_on_new_booking": {
+    "description": "Добавить в конец POST /booking/create - отправка уведомления админу",
+    "node": {
+      "parameters": {
+        "chatId": "ADMIN_CHAT_ID",
+        "text": "=📋 Новая запись!\\n\\n👤 {{ $json.name }}\\n📌 {{ $json.service }}\\n👩‍🔧 {{ $json.master_name || 'Не указан' }}\\n📅 {{ $json.date }}\\n🕐 {{ $json.time }}\\n\\n/confirm_{{ $json.row_number }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "id": "notify-admin-new-booking",
+      "name": "Notify Admin",
+      "credentials": {
+        "telegramApi": {
+          "id": "ADMIN_BOT_CREDENTIALS_ID",
+          "name": "Admin Bot Telegram"
+        }
+      }
+    }
+  }
+}

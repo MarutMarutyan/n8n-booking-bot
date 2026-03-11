@@ -1,0 +1,73 @@
+# Секреты и переменные окружения
+.env
+.mcp.json
+
+# Python артефакты
+*.pyc
+*.pyo
+__pycache__/
+
+# Node.js
+node_modules/
+
+# Claude worktrees (временные рабочие копии)
+.claude/worktrees/
+.claude/settings.local.json
+
+# Windows артефакты
+Thumbs.db
+Desktop.ini
+
+# Временные файлы отладки в backups/
+backups/temp_*.json
+
+# --- Временные debug-скрипты в корне (не нужны в репо) ---
+/fix_*.py
+/add_*.py
+/check_*.py
+/create_*.py
+/update_*.py
+/debug_*.py
+/diagnose_*.py
+/analyze_*.py
+/compare_*.py
+/upload_*.py
+/download_*.py
+/reactivate_*.py
+/restore_*.py
+/merge_*.py
+/rebuild_*.py
+/reorganize_*.py
+/integrate_*.py
+/recreate_*.py
+/complete_*.py
+/duplicate_*.py
+/force_*.py
+/connect_*.py
+/cleanup_*.py
+/delete_*.py
+/hardcode_*.py
+/get_*.py
+/find_*.py
+/process_*.py
+/show_*.py
+/final_*.py
+/.agents/
+/kwork_cover_design.md
+
+# JSON дампы выполнений и дебаг в корне
+/*.json
+
+# Текстовые и CSV дебаг-файлы в корне
+/*.txt
+/*.csv
+
+# Изображения и скриншоты в корне (переместить в docs/ если нужны)
+/*.jpeg
+/*.jpg
+/*.png
+
+# Папки с временными скриншотами
+/raw_screenshots/
+/kwork_screenshots/
+/.playwright-mcp/

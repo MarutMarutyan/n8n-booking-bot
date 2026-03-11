@@ -1,0 +1,41 @@
+{
+  "name": "Set Bot Menu Commands",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "chatId": "5328313377",
+        "text": "Menu commands setup triggered",
+        "additionalFields": {}
+      },
+      "id": "test-send",
+      "name": "Test Send (Client)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [250, 0],
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {"node": "Test Send (Client)", "type": "main", "index": 0}
+        ]
+      ]
+    }
+  },
+  "settings": {"executionOrder": "v1"}
+}

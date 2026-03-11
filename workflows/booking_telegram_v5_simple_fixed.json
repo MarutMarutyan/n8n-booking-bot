@@ -1,0 +1,4382 @@
+{
+  "name": "booking_telegram_v5",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message",
+          "callback_query"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -704,
+        272
+      ],
+      "id": "8bc4bf15-532a-437e-ba11-3a1d5824d64b",
+      "name": "Telegram Trigger",
+      "webhookId": "booking-tg-v3",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "chatId",
+              "value": "={{ $json.message?.chat?.id || $json.callback_query?.message?.chat?.id }}",
+              "type": "number"
+            },
+            {
+              "id": "a2",
+              "name": "text",
+              "value": "={{ $json.message?.text || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "callbackData",
+              "value": "={{ $json.callback_query?.data || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "callbackQueryId",
+              "value": "={{ $json.callback_query?.id || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "a5",
+              "name": "firstName",
+              "value": "={{ $json.message?.from?.first_name || $json.callback_query?.from?.first_name || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "b8d943d9-1e7c-4067-bfc8-e4dac8b9c3fb",
+              "name": "callbackKey",
+              "value": "={{ String($json.callback_query?.data ?? '').replace(/\\\\n/g,'').replace(/[\\r\\n\\t ]+/g,'').trim() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -480,
+        272
+      ],
+      "id": "fd68a831-0f8a-4724-b018-6fb2ac78ca20",
+      "name": "Extract Data"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.text }}",
+              "rightValue": "/start",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -256,
+        64
+      ],
+      "id": "a330222f-66b6-493f-bc7a-6b4e962a5a3e",
+      "name": "Is /start?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Extract Data').item.json.chatId }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "={{ $json.btn1 }}",
+                    "additionalFields": {
+                      "callback_data": "service_manicure"
+                    }
+                  },
+                  {
+                    "text": "={{ $json.btn2 }}",
+                    "additionalFields": {
+                      "callback_data": "service_pedicure"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "={{ $json.btn3 }}",
+                    "additionalFields": {
+                      "callback_data": "service_haircut"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        480,
+        160
+      ],
+      "id": "a301715a-ce9c-47c5-96eb-04a4842603be",
+      "name": "Show Services",
+      "webhookId": "49de8164-d44a-4508-8190-34a20f5b1dd0",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "chatId",
+              "value": "={{ $('Extract Data').item.json.chatId }}",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "service",
+              "value": "={{ (function() {\n  var lang = $('Get State').item.json.language || 'ru';\n  var cb = $('Extract Data').item.json.callbackData || '';\n  var services = {\n    service_manicure: { ru: 'Маникюр', hy: 'Manikյur' },\n    service_pedicure: { ru: 'Педикюр', hy: 'Pedikյur' },\n    service_haircut: { ru: 'Стрижка', hy: 'Sanrvatsum' }\n  };\n  return services[cb] ? (services[cb][lang] || services[cb].ru) : cb;\n})() }}",
+              "type": "string"
+            },
+            {
+              "id": "s3",
+              "name": "callbackQueryId",
+              "value": "={{ $('Extract Data').item.json.callbackQueryId }}",
+              "type": "string"
+            },
+            {
+              "id": "ms_lang",
+              "name": "language",
+              "value": "={{ $('Get State').item.json.language || 'ru' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        0,
+        400
+      ],
+      "id": "bedeb3e8-bfa2-46f5-8d62-a094f8e7439f",
+      "name": "Map Service"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Extract Data').item.json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        400
+      ],
+      "id": "8e9efc2c-9d29-4264-9b2e-8231a36d0a3a",
+      "name": "Ask Date",
+      "webhookId": "c2f554d6-746e-44e8-af59-4d08a08b7524",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fEbzMGi1kRkMuDpO",
+          "mode": "list",
+          "cachedResultName": "booking_state",
+          "cachedResultUrl": "/projects/bbseRZBoXfbAZFar/datatables/fEbzMGi1kRkMuDpO"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "key",
+              "keyValue": "={{ 'chat_' + $json.chatId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "step": "waiting_date",
+            "service": "={{ $json.service }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "key",
+              "displayName": "key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "step",
+              "displayName": "step",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "service",
+              "displayName": "service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "language",
+              "displayName": "language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        400
+      ],
+      "id": "b9db10b0-e845-4a38-9133-4a24ce3843c5",
+      "name": "Save Service State",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fEbzMGi1kRkMuDpO",
+          "mode": "list",
+          "cachedResultName": "booking_state",
+          "cachedResultUrl": "/projects/bbseRZBoXfbAZFar/datatables/fEbzMGi1kRkMuDpO"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "key",
+              "keyValue": "={{ 'chat_' + $json.chatId }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -256,
+        672
+      ],
+      "id": "284a5c4b-ecdd-4e61-a5ae-c0ef8471039a",
+      "name": "Get State"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c4",
+              "leftValue": "={{ $json.step }}",
+              "rightValue": "waiting_date",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "891afb8d-3b63-4ea5-82cd-366cd5b0ef5a",
+              "leftValue": "={{ $('Extract Data').item.json.text }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "not-command-1769798370469",
+              "leftValue": "={{ $('Extract Data').item.json.text }}",
+              "rightValue": "^/",
+              "operator": {
+                "type": "string",
+                "operation": "notRegex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        672
+      ],
+      "id": "52f13c80-31c6-4a1f-b289-65c14ab3f795",
+      "name": "Waiting Date?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c5",
+              "leftValue": "={{ $json.step }}",
+              "rightValue": "waiting_time",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "c5b",
+              "leftValue": "={{ $('Extract Data').item.json.text }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "not-command-1769798370474",
+              "leftValue": "={{ $('Extract Data').item.json.text }}",
+              "rightValue": "^/",
+              "operator": {
+                "type": "string",
+                "operation": "notRegex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        864
+      ],
+      "id": "b95284a1-f89b-4d02-bfed-e7db6786a2b9",
+      "name": "Waiting Time?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c6",
+              "leftValue": "={{ $json.step }}",
+              "rightValue": "waiting_name",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "c6b",
+              "leftValue": "={{ $('Extract Data').item.json.text }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "not-command-1769798370474",
+              "leftValue": "={{ $('Extract Data').item.json.text }}",
+              "rightValue": "^/",
+              "operator": {
+                "type": "string",
+                "operation": "notRegex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        1072
+      ],
+      "id": "e4e5d9c5-2636-405b-a74c-df4cc36d88a4",
+      "name": "Waiting Name?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c7",
+              "leftValue": "={{ $('Extract Data').item.json.callbackData }}",
+              "rightValue": "confirm_yes",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        1264
+      ],
+      "id": "bfad182a-2bb5-43d3-b618-9be8361aa9c7",
+      "name": "Confirm Yes?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c8",
+              "leftValue": "={{ $('Extract Data').item.json.callbackData }}",
+              "rightValue": "confirm_no",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        1472
+      ],
+      "id": "1cb80202-3204-4cc9-8b4d-0078863170e3",
+      "name": "Cancel?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "m1",
+              "name": "chatId",
+              "value": "={{ $('Extract Data').item.json.chatId }}",
+              "type": "number"
+            },
+            {
+              "id": "m2",
+              "name": "text",
+              "value": "={{ $('Extract Data').item.json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "m3",
+              "name": "step",
+              "value": "={{ $json.step }}",
+              "type": "string"
+            },
+            {
+              "id": "m4",
+              "name": "service",
+              "value": "={{ $json.service }}",
+              "type": "string"
+            },
+            {
+              "id": "m5",
+              "name": "date",
+              "value": "={{ $json.date }}",
+              "type": "string"
+            },
+            {
+              "id": "m6",
+              "name": "time",
+              "value": "={{ $json.time }}",
+              "type": "string"
+            },
+            {
+              "id": "m7",
+              "name": "name",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "lang_1769584023260_y255",
+              "name": "language",
+              "value": "={{ $json.language || 'ru' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        608
+      ],
+      "id": "76112e1b-838d-4e37-bc14-0327b1fc0ea7",
+      "name": "Merge for Date"
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $json.text || '';\n\n// Проверка формата ДД.ММ.ГГГГ\nconst dateRegex = /^(\\d{2})\\.(\\d{2})\\.(\\d{4})$/;\nconst match = text.match(dateRegex);\n\nif (!match) {\n  return [{ json: { valid: false, errorType: 'format' } }];\n}\n\nconst day = parseInt(match[1], 10);\nconst month = parseInt(match[2], 10);\nconst year = parseInt(match[3], 10);\n\n// Проверка что дата реальная\nif (month < 1 || month > 12 || day < 1 || day > 31) {\n  return [{ json: { valid: false, errorType: 'format' } }];\n}\n\n// Создаём дату\nconst inputDate = new Date(year, month - 1, day);\n\n// Проверяем что дата не сменилась (например 31.02 → 03.03)\nif (inputDate.getDate() !== day || inputDate.getMonth() !== month - 1 || inputDate.getFullYear() !== year) {\n  return [{ json: { valid: false, errorType: 'format' } }];\n}\n\n// Проверка что дата не в прошлом\nconst now = new Date();\nconst today = new Date(now.getFullYear(), now.getMonth(), now.getDate());\n\nif (inputDate < today) {\n  return [{ json: { valid: false, errorType: 'past' } }];\n}\n\n// Если дата сегодня — проверим что ещё есть время для записи (до 19:00)\n// Последняя запись в 19:00, значит после 19:00 сегодняшняя дата недоступна\nif (inputDate.getTime() === today.getTime()) {\n  const currentHour = now.getHours();\n  if (currentHour >= 19) {\n    return [{ json: { valid: false, errorType: 'today_too_late' } }];\n  }\n}\n\nreturn [{ json: { valid: true, isToday: inputDate.getTime() === today.getTime() } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        608
+      ],
+      "id": "validate-date-code",
+      "name": "Validate Date"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fEbzMGi1kRkMuDpO",
+          "mode": "list",
+          "cachedResultName": "booking_state",
+          "cachedResultUrl": "/projects/bbseRZBoXfbAZFar/datatables/fEbzMGi1kRkMuDpO"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "key",
+              "keyValue": "={{ 'chat_' + $('Merge for Date').item.json.chatId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "step": "waiting_time",
+            "date": "={{ $('Merge for Date').item.json.text }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "key",
+              "displayName": "key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "step",
+              "displayName": "step",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "service",
+              "displayName": "service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "language",
+              "displayName": "language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        464
+      ],
+      "id": "35b040b7-802c-463a-bc51-ca4e68bfdff1",
+      "name": "Save Date"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Extract Data').item.json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        980,
+        544
+      ],
+      "id": "847c0506-aaf6-4a00-b962-eb5931a290d3",
+      "name": "Ask Time",
+      "webhookId": "ae332a57-a7b4-4515-b893-5f9782c27b11",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Extract Data').item.json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        780,
+        624
+      ],
+      "id": "11b259ee-2df6-475d-98f7-efba72e07313",
+      "name": "Date Error",
+      "webhookId": "f4db5052-8f60-4aee-8422-890c5f4beea1",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "mt1",
+              "name": "chatId",
+              "value": "={{ $('Extract Data').item.json.chatId }}",
+              "type": "number"
+            },
+            {
+              "id": "mt2",
+              "name": "text",
+              "value": "={{ $('Extract Data').item.json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "mt3",
+              "name": "service",
+              "value": "={{ $json.service }}",
+              "type": "string"
+            },
+            {
+              "id": "mt4",
+              "name": "date",
+              "value": "={{ $json.date }}",
+              "type": "string"
+            },
+            {
+              "id": "lang_1769584023260_0ggk",
+              "name": "language",
+              "value": "={{ $json.language || 'ru' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        800
+      ],
+      "id": "bb8cd03d-06bd-43f2-97f3-bcdf9ca0bc5c",
+      "name": "Merge for Time"
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $json.text || '';\nconst dateText = $('Merge for Date').item.json.text || '';\n\n// Проверка формата ЧЧ:ММ или ЧЧ.ММ\nconst timeRegex = /^(\\d{2})[:.،](\\d{2})$/;\nconst match = text.match(timeRegex);\n\nif (!match) {\n  return [{ json: { valid: false, errorType: 'format' } }];\n}\n\nconst hours = parseInt(match[1], 10);\nconst minutes = parseInt(match[2], 10);\n\n// Проверка что время реальное\nif (hours > 23 || minutes > 59) {\n  return [{ json: { valid: false, errorType: 'format' } }];\n}\n\n// Проверка рабочих часов (09:00 - 19:00, последняя запись в 19:00)\nif (hours < 9 || hours > 19) {\n  return [{ json: { valid: false, errorType: 'outside_hours' } }];\n}\n\n// Проверка: если дата сегодня, время должно быть в будущем (+ 1 час запас)\nconst dateMatch = dateText.match(/^(\\d{2})\\.(\\d{2})\\.(\\d{4})$/);\nif (dateMatch) {\n  const day = parseInt(dateMatch[1], 10);\n  const month = parseInt(dateMatch[2], 10);\n  const year = parseInt(dateMatch[3], 10);\n  const bookingDate = new Date(year, month - 1, day);\n\n  const now = new Date();\n  // FIX: Convert UTC to Yerevan time (UTC+4)\n  now.setHours(now.getHours() + 4);\n\n  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());\n\n  // Если дата сегодня\n  if (bookingDate.getTime() === today.getTime()) {\n    const currentHour = now.getHours();\n    const currentMinute = now.getMinutes();\n\n    // Время записи должно быть минимум через 1 час\n    const bookingMinutes = hours * 60 + minutes;\n    const currentMinutes = currentHour * 60 + currentMinute;\n\n    if (bookingMinutes <= currentMinutes + 60) {\n      return [{ json: { valid: false, errorType: 'time_passed' } }];\n    }\n  }\n}\n\nreturn [{ json: { valid: true } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        800
+      ],
+      "id": "validate-time-code",
+      "name": "Validate Time"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fEbzMGi1kRkMuDpO",
+          "mode": "list",
+          "cachedResultName": "booking_state",
+          "cachedResultUrl": "/projects/bbseRZBoXfbAZFar/datatables/fEbzMGi1kRkMuDpO"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "key",
+              "keyValue": "={{ 'chat_' + $('Merge for Time').item.json.chatId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "step": "waiting_name",
+            "time": "={{ $('Merge for Time').item.json.text.replace(/[\\.،]/g, ':') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "key",
+              "displayName": "key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "step",
+              "displayName": "step",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "service",
+              "displayName": "service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "language",
+              "displayName": "language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        784
+      ],
+      "id": "2f32c36c-9a56-434d-ab20-7140f0927aed",
+      "name": "Save Time"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Extract Data').item.json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        980,
+        752
+      ],
+      "id": "c9dcc4b3-55f8-493a-89d1-4fcd16825ae6",
+      "name": "Ask Name",
+      "webhookId": "9ede0b11-7185-4f07-9d19-947f3bccc87b",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Extract Data').item.json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        700,
+        912
+      ],
+      "id": "d41b773a-8930-46d8-876e-93a4c3043c1d",
+      "name": "Time Error",
+      "webhookId": "41ae351e-5d72-4e5a-bf03-0e76bce3a2d6",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "mn1",
+              "name": "chatId",
+              "value": "={{ $('Extract Data').item.json.chatId }}",
+              "type": "number"
+            },
+            {
+              "id": "mn2",
+              "name": "text",
+              "value": "={{ $('Extract Data').item.json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "mn3",
+              "name": "service",
+              "value": "={{ $json.service }}",
+              "type": "string"
+            },
+            {
+              "id": "mn4",
+              "name": "date",
+              "value": "={{ $json.date }}",
+              "type": "string"
+            },
+            {
+              "id": "mn5",
+              "name": "time",
+              "value": "={{ $json.time }}",
+              "type": "string"
+            },
+            {
+              "id": "lang_1769584023260_vu6n",
+              "name": "language",
+              "value": "={{ $json.language || 'ru' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        1008
+      ],
+      "id": "36c9f442-216f-4818-90f8-aca802075472",
+      "name": "Merge for Name"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "name-not-empty",
+              "leftValue": "={{ $json.text.trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "name-not-too-long",
+              "leftValue": "={{ $json.text.length }}",
+              "rightValue": 50,
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              }
+            },
+            {
+              "id": "name-valid-chars",
+              "leftValue": "={{ $json.text }}",
+              "rightValue": "^[a-zA-Zа-яА-ЯёЁіІїЇєЄґҐ\\u0530-\\u058F\\s\\-]+$",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        336,
+        1008
+      ],
+      "id": "valid-name-check",
+      "name": "Valid Name?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Extract Data').item.json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        1100
+      ],
+      "id": "name-error-msg",
+      "name": "Name Error",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fEbzMGi1kRkMuDpO",
+          "mode": "list",
+          "cachedResultName": "booking_state",
+          "cachedResultUrl": "/projects/bbseRZBoXfbAZFar/datatables/fEbzMGi1kRkMuDpO"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "key",
+              "keyValue": "={{ 'chat_' + $('Merge for Name').item.json.chatId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "step": "waiting_confirm",
+            "name": "={{ $('Merge for Name').item.json.text }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "key",
+              "displayName": "key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "step",
+              "displayName": "step",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "service",
+              "displayName": "service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "language",
+              "displayName": "language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        1008
+      ],
+      "id": "dc96fe41-88a0-4602-90ad-755d325be4b5",
+      "name": "Save Name"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fc1",
+              "name": "chatId",
+              "value": "={{ $('Merge for Name').item.json.chatId }}",
+              "type": "number"
+            },
+            {
+              "id": "fc2",
+              "name": "service",
+              "value": "={{ $('Merge for Name').item.json.service }}",
+              "type": "string"
+            },
+            {
+              "id": "fc3",
+              "name": "date",
+              "value": "={{ $('Merge for Name').item.json.date }}",
+              "type": "string"
+            },
+            {
+              "id": "fc4",
+              "name": "time",
+              "value": "={{ $('Merge for Name').item.json.time }}",
+              "type": "string"
+            },
+            {
+              "id": "fc5",
+              "name": "name",
+              "value": "={{ $('Merge for Name').item.json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "lang_1769584023260_xce1",
+              "name": "language",
+              "value": "={{ $('Merge for Name').item.json.language || 'ru' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        688,
+        1008
+      ],
+      "id": "cfda46d5-de4b-4134-8fdf-f406172fab98",
+      "name": "Prepare Confirm"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Extract Data').item.json.chatId }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "={{ $json.btnConfirm }}",
+                    "additionalFields": {
+                      "callback_data": "confirm_yes"
+                    }
+                  },
+                  {
+                    "text": "={{ $json.btnCancel }}",
+                    "additionalFields": {
+                      "callback_data": "confirm_no"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1000,
+        1008
+      ],
+      "id": "2829ede0-f9a6-4669-a069-2bababb446f7",
+      "name": "Ask Confirm",
+      "webhookId": "86cb2538-53a6-4f02-95b7-b467a84ed493",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cy1",
+              "name": "chatId",
+              "value": "={{ $('Extract Data').item.json.chatId }}",
+              "type": "number"
+            },
+            {
+              "id": "cy2",
+              "name": "callbackQueryId",
+              "value": "={{ $('Extract Data').item.json.callbackQueryId }}",
+              "type": "string"
+            },
+            {
+              "id": "lang_1769584023260_jozw",
+              "name": "language",
+              "value": "={{ $('Get State').item.json.language || 'ru' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        1200
+      ],
+      "id": "46b9302b-000f-4545-bfa7-92d5dca36b4b",
+      "name": "Merge Confirm"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fEbzMGi1kRkMuDpO",
+          "mode": "list",
+          "cachedResultName": "booking_state",
+          "cachedResultUrl": "/projects/bbseRZBoXfbAZFar/datatables/fEbzMGi1kRkMuDpO"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "key",
+              "keyValue": "={{ 'chat_' + $json.chatId }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        1200
+      ],
+      "id": "ede9bbd5-7c88-4624-be0c-96b94efbc2df",
+      "name": "Get For Submit"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ps1",
+              "name": "chatId",
+              "value": "={{ $('Merge Confirm').item.json.chatId }}",
+              "type": "number"
+            },
+            {
+              "id": "ps2",
+              "name": "callbackQueryId",
+              "value": "={{ $('Merge Confirm').item.json.callbackQueryId }}",
+              "type": "string"
+            },
+            {
+              "id": "ps3",
+              "name": "service",
+              "value": "={{ $json.service }}",
+              "type": "string"
+            },
+            {
+              "id": "ps4",
+              "name": "date",
+              "value": "={{ $json.date }}",
+              "type": "string"
+            },
+            {
+              "id": "ps5",
+              "name": "time",
+              "value": "={{ $json.time }}",
+              "type": "string"
+            },
+            {
+              "id": "ps6",
+              "name": "name",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "lang_1769584023260_62cg",
+              "name": "language",
+              "value": "={{ $json.language || 'ru' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        672,
+        1200
+      ],
+      "id": "13997082-f136-4289-a9de-27b499fc1514",
+      "name": "Prepare Submit"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://booking-n8n.duckdns.org/webhook/booking/create",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "YOUR_API_KEY_HERE"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chat_id\": {{ $json.chatId }},\n  \"name\": \"{{ $json.name }}\",\n  \"service\": \"{{ $json.service }}\",\n  \"date\": \"{{ $json.date }}\",\n  \"time\": \"{{ $json.time }}\",\n  \"status\": \"pending\"\n}",
+        "options": {
+          "allowUnauthorizedCerts": false,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        1200
+      ],
+      "id": "ced0d085-e134-472e-b4cd-ae7e1e3e2f81",
+      "name": "Submit Booking"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fEbzMGi1kRkMuDpO",
+          "mode": "list",
+          "cachedResultName": "booking_state",
+          "cachedResultUrl": "/projects/bbseRZBoXfbAZFar/datatables/fEbzMGi1kRkMuDpO"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "key",
+              "keyValue": "={{ 'chat_' + $('Prepare Submit').item.json.chatId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "step": "idle",
+            "service": "",
+            "date": "",
+            "time": "",
+            "name": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "key",
+              "displayName": "key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "step",
+              "displayName": "step",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "service",
+              "displayName": "service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "language",
+              "displayName": "language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1104,
+        1200
+      ],
+      "id": "e24f025a-8d86-4bc4-845f-d5ba5742c3f4",
+      "name": "Reset State"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Extract Data').item.json.chatId }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "={{ $json.btnBook }}",
+                    "additionalFields": {
+                      "callback_data": "start_booking"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1440,
+        1200
+      ],
+      "id": "591fb6bd-b8d1-457f-b978-eb6bac72fa4b",
+      "name": "Success",
+      "webhookId": "11e722f9-c79a-45a2-a613-328323d626e9",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cn1",
+              "name": "chatId",
+              "value": "={{ $('Extract Data').item.json.chatId }}",
+              "type": "number"
+            },
+            {
+              "id": "lang_1769584023260_1586",
+              "name": "language",
+              "value": "={{ $('Get State').item.json.language || 'ru' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        1408
+      ],
+      "id": "fe9b02b6-edf4-4450-894a-3a2995e790b5",
+      "name": "Merge Cancel"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fEbzMGi1kRkMuDpO",
+          "mode": "list",
+          "cachedResultName": "booking_state",
+          "cachedResultUrl": "/projects/bbseRZBoXfbAZFar/datatables/fEbzMGi1kRkMuDpO"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "key",
+              "keyValue": "={{ 'chat_' + $json.chatId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "step": "idle",
+            "service": "",
+            "date": "",
+            "time": "",
+            "name": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "key",
+              "displayName": "key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "step",
+              "displayName": "step",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "service",
+              "displayName": "service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "language",
+              "displayName": "language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        1408
+      ],
+      "id": "48a100c8-60bc-4256-ba4e-db42410272d6",
+      "name": "Reset on Cancel"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Extract Data').item.json.chatId }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "={{ $json.btnBook }}",
+                    "additionalFields": {
+                      "callback_data": "start_booking"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        780,
+        1408
+      ],
+      "id": "50d81e65-ba7e-4f5b-94b1-5ea13898b6be",
+      "name": "Cancelled",
+      "webhookId": "07d0fe7e-eb7e-4a81-a925-f7f35dfd88c5",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "check-ok",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1000,
+        1200
+      ],
+      "id": "check-booking-result",
+      "name": "Booking OK?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Extract Data').item.json.chatId }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "={{ $json.btnRetry }}",
+                    "additionalFields": {
+                      "callback_data": "start_booking"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1100,
+        1488
+      ],
+      "id": "booking-error-msg",
+      "name": "Booking Error",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fEbzMGi1kRkMuDpO",
+          "mode": "list",
+          "cachedResultName": "booking_state",
+          "cachedResultUrl": "/projects/bbseRZBoXfbAZFar/datatables/fEbzMGi1kRkMuDpO"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "key",
+              "keyValue": "={{ 'chat_' + $('Extract Data').item.json.chatId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "key": "={{ 'chat_' + $('Extract Data').item.json.chatId }}",
+            "step": "selecting_service",
+            "service": "",
+            "date": "",
+            "time": "",
+            "name": ""
+          },
+          "matchingColumns": [
+            "key"
+          ],
+          "schema": [
+            {
+              "id": "key",
+              "displayName": "key",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "step",
+              "displayName": "step",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "service",
+              "displayName": "service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "language",
+              "displayName": "language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        256
+      ],
+      "id": "307e1932-2a5a-46bc-a134-2dc73703894d",
+      "name": "Init State"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fEbzMGi1kRkMuDpO",
+          "mode": "list",
+          "cachedResultName": "booking_state",
+          "cachedResultUrl": "/projects/bbseRZBoXfbAZFar/datatables/fEbzMGi1kRkMuDpO"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "key",
+              "keyValue": "={{ 'chat_' + $json.chatId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "key": "={{ 'chat_' + $json.chatId }}",
+            "step": "idle",
+            "service": "",
+            "date": "",
+            "time": "",
+            "name": ""
+          },
+          "matchingColumns": [
+            "key"
+          ],
+          "schema": [
+            {
+              "id": "key",
+              "displayName": "key",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "step",
+              "displayName": "step",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "service",
+              "displayName": "service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "language",
+              "displayName": "language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -128,
+        0
+      ],
+      "id": "reset-on-start-001",
+      "name": "Reset on Start",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $credentials.telegramApi.accessToken }}/answerCallbackQuery",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"callback_query_id\": \"{{ $('Extract Data').item.json.callbackQueryId }}\"}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        160
+      ],
+      "id": "answer-cb-booking",
+      "name": "Answer Callback Booking",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $credentials.telegramApi.accessToken }}/answerCallbackQuery",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"callback_query_id\": \"{{ $('Extract Data').item.json.callbackQueryId }}\"}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        496
+      ],
+      "id": "answer-cb-service",
+      "name": "Answer Callback Service",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $credentials.telegramApi.accessToken }}/answerCallbackQuery",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"callback_query_id\": \"{{ $('Extract Data').item.json.callbackQueryId }}\"}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        1296
+      ],
+      "id": "answer-cb-confirm",
+      "name": "Answer Callback Confirm",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $credentials.telegramApi.accessToken }}/answerCallbackQuery",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"callback_query_id\": \"{{ $('Extract Data').item.json.callbackQueryId }}\"}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        1504
+      ],
+      "id": "answer-cb-cancel",
+      "name": "Answer Callback Cancel",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "check-step-idle",
+              "leftValue": "={{ $json.step }}",
+              "rightValue": "selecting_service",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "check-callback",
+              "leftValue": "={{ $('Extract Data').item.json.callbackData }}",
+              "rightValue": "service_",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        576
+      ],
+      "id": "check-step-service",
+      "name": "Step is Selecting Service?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "check-step-confirm",
+              "leftValue": "={{ $json.step }}",
+              "rightValue": "waiting_confirm",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        1360
+      ],
+      "id": "check-step-confirm",
+      "name": "Step is Waiting Confirm?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Extract Data').item.json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -160,
+        880
+      ],
+      "id": "wrong-input-msg",
+      "name": "Wrong Input Message",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "has-text-no-callback",
+              "leftValue": "={{ $('Extract Data').item.json.text }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "no-callback",
+              "leftValue": "={{ $('Extract Data').item.json.callbackData }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "step-needs-button",
+              "leftValue": "={{ $json.step }}",
+              "rightValue": "selecting_service",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -256,
+        768
+      ],
+      "id": "check-wrong-text-input",
+      "name": "Text Instead of Button?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c-my-bookings",
+              "leftValue": "={{ $json.text }}",
+              "rightValue": "/my_bookings",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -256,
+        -144
+      ],
+      "id": "is-my-bookings-001",
+      "name": "Is /my_bookings?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://booking-n8n.duckdns.org/webhook/booking/list",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "YOUR_API_KEY_HERE"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "chat_id",
+              "value": "={{ $('Extract Data').item.json.chatId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        -144
+      ],
+      "id": "get-my-bookings-001",
+      "name": "Get My Bookings"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "has-bookings",
+              "leftValue": "={{ $json.bookings?.length ?? 0 }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        240,
+        -144
+      ],
+      "id": "has-bookings-001",
+      "name": "Has Bookings?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const bookings = $input.first().json.bookings;\n\nlet text = 'Ваши записи:\\n\\n';\n\nbookings.forEach((b, i) => {\n  const statusEmoji = b.status === 'confirmed' ? '✅' : '⏳';\n  text += `${i + 1}. ${b.service}\\n`;\n  text += `   📅 ${b.date} в ${b.time}\\n`;\n  text += `   ${statusEmoji} Статус: ${b.status}\\n\\n`;\n});\n\nreturn [{ json: { text: text.trim() } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        -200
+      ],
+      "id": "format-bookings-001",
+      "name": "Format Bookings"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Extract Data').item.json.chatId }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Записаться снова",
+                    "additionalFields": {
+                      "callback_data": "start_booking"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        -200
+      ],
+      "id": "send-bookings-list-001",
+      "name": "Send Bookings List",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Extract Data').item.json.chatId }}",
+        "text": "У вас пока нет записей.\n\nНажмите кнопку ниже, чтобы записаться.",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Записаться",
+                    "additionalFields": {
+                      "callback_data": "start_booking"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        480,
+        -80
+      ],
+      "id": "no-bookings-msg-001",
+      "name": "No Bookings Message",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Extract Data').item.json.chatId }}",
+        "text": "Ընտրեք լեզու / Выберите язык:",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Հայերեն",
+                    "additionalFields": {
+                      "callback_data": "lang_hy"
+                    }
+                  },
+                  {
+                    "text": "Русский",
+                    "additionalFields": {
+                      "callback_data": "lang_ru"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -496,
+        -112
+      ],
+      "id": "0e3c2717-6337-4041-afbb-5bb0fc032917",
+      "name": "Ask Language",
+      "webhookId": "d6b1625b-dd34-48d1-b9da-230ec7c20a61",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "2d4e779e-2105-4375-8d8f-d3856da42932",
+              "leftValue": "={{ $json.callbackData }}",
+              "rightValue": "lang_",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -736,
+        80
+      ],
+      "id": "20caacaf-ea07-4f51-9ac8-31b811725bf8",
+      "name": "Is Language?"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fEbzMGi1kRkMuDpO",
+          "mode": "list",
+          "cachedResultName": "booking_state",
+          "cachedResultUrl": "/projects/bbseRZBoXfbAZFar/datatables/fEbzMGi1kRkMuDpO"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "key",
+              "keyValue": "={{ 'chat_' + $json.chatId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "key": "={{ 'chat_' + $json.chatId }}",
+            "language": "={{ $json.callbackData.replace('lang_', '') }}",
+            "step": "new"
+          },
+          "matchingColumns": [
+            "key"
+          ],
+          "schema": [
+            {
+              "id": "key",
+              "displayName": "key",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "step",
+              "displayName": "step",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "service",
+              "displayName": "service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "language",
+              "displayName": "language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -480,
+        80
+      ],
+      "id": "080201a8-912f-4fb0-8174-f18f96f53aae",
+      "name": "Save Language",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fEbzMGi1kRkMuDpO",
+          "mode": "list",
+          "cachedResultName": "booking_state",
+          "cachedResultUrl": "/projects/bbseRZBoXfbAZFar/datatables/fEbzMGi1kRkMuDpO"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "key",
+              "keyValue": "={{ 'chat_' + $items('Extract Data')[0].json.chatId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "step": "new"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "key",
+              "displayName": "key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "step",
+              "displayName": "step",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "service",
+              "displayName": "service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "language",
+              "displayName": "language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -304,
+        80
+      ],
+      "id": "294b3132-35c7-422c-b860-df181d290de2",
+      "name": "Reset After Language"
+    },
+    {
+      "parameters": {
+        "jsCode": "const extract = $items(\"Extract Data\")[0]?.json || {};\nconst callbackData = (extract.callbackData || $json.callbackData || '').trim();\nconst lang = callbackData.replace(/^lang_/, '') || 'ru';\nconst name = extract.firstName || '';\n\nconst texts = {\n  welcome: {\n    ru: 'Добро пожаловать, ' + name + '!\\n\\nЯ бот салона красоты.\\n\\nНажмите кнопку ниже, чтобы записаться.',\n    hy: 'Bari galust, ' + name + '!\\n\\nEs gexeckutyan saloni botn em.\\n\\nSexmeq stev kochaky grvvelu hamar.'\n  },\n  btn_book: { ru: 'Записаться', hy: 'Grvvel' }\n};\n\nreturn [{\n  json: {\n    text: texts.welcome[lang] || texts.welcome.ru,\n    btnText: texts.btn_book[lang] || texts.btn_book.ru,\n    lang\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -128,
+        80
+      ],
+      "id": "bb9173fc-b8ed-44f7-8f30-a0319fc32150",
+      "name": "Welcome Message"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Extract Data').item.json.chatId }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "={{ $json.btnText }}",
+                    "additionalFields": {
+                      "callback_data": "start_booking"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        96,
+        96
+      ],
+      "id": "1933c7e4-6a95-4c03-b1dc-3b2e1540902f",
+      "name": "Send Welcome",
+      "webhookId": "f9611c00-0b20-4e52-b1b5-240105d8f3c5",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// $json = output от Get State1 (DataTable record)\nconst state = $json || {};\nconst lang = state.language || 'ru';\nconst chatId = $('Extract Data').item.json.chatId;\n\nconst texts = {\n  select_service: {\n    ru: \"Выберите услугу:\",\n    hy: \"Yntreq carayutyuny:\"\n  },\n  manicure: { ru: \"Маникюр\", hy: \"Manikյur\" },\n  pedicure: { ru: \"Педикюр\", hy: \"Pedikյur\" },\n  haircut: { ru: \"Стрижка\", hy: \"Sanrvatsum\" }\n};\n\n// Debug: выводим что получили\n// console.log('state:', JSON.stringify(state));\n// console.log('lang:', lang);\n\nreturn [{\n  json: {\n    lang,\n    text: texts.select_service[lang] || texts.select_service.ru,\n    btn1: texts.manicure[lang] || texts.manicure.ru,\n    btn2: texts.pedicure[lang] || texts.pedicure.ru,\n    btn3: texts.haircut[lang] || texts.haircut.ru,\n    chatId: chatId,\n    debugChatId: chatId\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        272
+      ],
+      "id": "5823ea83-3c84-4810-a98d-2c529762b63f",
+      "name": "I18N Services"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fEbzMGi1kRkMuDpO",
+          "mode": "list",
+          "cachedResultName": "booking_state",
+          "cachedResultUrl": "/projects/bbseRZBoXfbAZFar/datatables/fEbzMGi1kRkMuDpO"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "key",
+              "keyValue": "={{ 'chat_' + $json.chatId }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        96,
+        272
+      ],
+      "id": "cf5a2f5b-a76b-4ce8-9b6c-94fe120465b6",
+      "name": "Get State1",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b0f99633-9235-4d69-b642-73e8d45db893",
+              "leftValue": "={{ $json.callbackKey }}",
+              "rightValue": "start_booking",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -720,
+        256
+      ],
+      "id": "4a4702e1-2da1-4027-a734-a8c55bf0d753",
+      "name": "Is start_booking?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "step-empty-or-idle",
+              "leftValue": "={{ $json.step ?? '' }}",
+              "rightValue": "^(idle||)$",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            },
+            {
+              "id": "has-text",
+              "leftValue": "={{ $('Extract Data').item.json.text }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "not-command",
+              "leftValue": "={{ $('Extract Data').item.json.text }}",
+              "rightValue": "^/",
+              "operator": {
+                "type": "string",
+                "operation": "notRegex"
+              }
+            },
+            {
+              "id": "no-callback",
+              "leftValue": "={{ $('Extract Data').item.json.callbackData }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -800,
+        1300
+      ],
+      "id": "is-unknown-state",
+      "name": "Is Unknown State?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Extract Data').item.json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -520,
+        1300
+      ],
+      "id": "fallback-unknown-state",
+      "name": "Fallback Message",
+      "webhookId": "fallback-msg-001",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fEbzMGi1kRkMuDpO",
+          "mode": "list",
+          "cachedResultName": "booking_state",
+          "cachedResultUrl": "/projects/bbseRZBoXfbAZFar/datatables/fEbzMGi1kRkMuDpO"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "key",
+              "keyValue": "={{ 'chat_' + $('Prepare Submit').item.json.chatId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "step": "idle",
+            "service": "",
+            "date": "",
+            "time": "",
+            "name": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "key",
+              "displayName": "key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "step",
+              "displayName": "step",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "service",
+              "displayName": "service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "language",
+              "displayName": "language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        656,
+        1488
+      ],
+      "id": "reset-state-on-error",
+      "name": "Reset State on Error"
+    },
+    {
+      "parameters": {
+        "jsCode": "const service = $('Map Service').item.json.service || '';\nconst lang = $('Map Service').item.json.language || 'ru';\n\nconst t = {\n  ru: 'Вы выбрали: ' + service + '\\n\\nВведите дату в формате ДД.ММ.ГГГГ\\nНапример: 25.02.2026',\n  hy: 'Duq yntreci: ' + service + '\\n\\nMutqagrek amsakity OR.AMIS.TARI formatov\\nOrinak: 25.02.2026'\n};\n\nreturn [{ json: { text: t[lang] || t.ru } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        400
+      ],
+      "id": "i18n-ask-date",
+      "name": "I18N Ask Date"
+    },
+    {
+      "parameters": {
+        "jsCode": "const lang = $('Merge for Date').item.json.language || 'ru';\nconst errorType = $('Validate Date').item.json.errorType || 'format';\n\nconst t = {\n  format: {\n    ru: 'Неверный формат даты.\\n\\nВведите дату в формате ДД.ММ.ГГГГ\\nНапример: 25.02.2026',\n    hy: 'Sxal amsakti format.\\n\\nMutqagrek amsakity OR.AMIS.TARI formatov\\nOrinak: 25.02.2026'\n  },\n  past: {\n    ru: 'Эта дата уже прошла.\\n\\nВведите будущую дату.',\n    hy: 'Ays amsakity artsel e.\\n\\nMutqagrek apaga amsakit.'\n  },\n  today_too_late: {\n    ru: 'На сегодня запись уже закрыта.\\n\\nВыберите завтрашнюю или более позднюю дату.',\n    hy: 'Aysor grancumy artsen pакված e.\\n\\nYntreq vaxvա kam aveli ush amsakit.'\n  }\n};\n\nconst errTexts = t[errorType] || t.format;\nreturn [{ json: { text: errTexts[lang] || errTexts.ru } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        580,
+        620
+      ],
+      "id": "i18n-date-error",
+      "name": "I18N Date Error"
+    },
+    {
+      "parameters": {
+        "jsCode": "const lang = $('Merge for Date').item.json.language || 'ru';\n\nconst t = {\n  ru: 'Введите время в формате ЧЧ:ММ\\nНапример: 14:00',\n  hy: 'Mutqagrek zhamanaky ZhZh:RR formatov\\nOrinak: 14:00'\n};\n\nreturn [{ json: { text: t[lang] || t.ru } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        540
+      ],
+      "id": "i18n-ask-time",
+      "name": "I18N Ask Time"
+    },
+    {
+      "parameters": {
+        "jsCode": "const lang = $('Merge for Time').item.json.language || 'ru';\nconst errorType = $('Validate Time').item.json.errorType || 'format';\n\nconst t = {\n  format: {\n    ru: 'Неверный формат времени.\\n\\nВведите время в формате ЧЧ:ММ\\nНапример: 14:00',\n    hy: 'Sxal zhamanaki format.\\n\\nMutqagrek zhamanaky ZhZh:RR formatov\\nOrinak: 14:00'\n  },\n  outside_hours: {\n    ru: 'Мы работаем с 09:00 до 19:00.\\n\\nВыберите время в рабочих часах.',\n    hy: 'Menq ashxatum enq 09:00-ic 19:00.\\n\\nYntreq ashxatanqayin zhamerin.'\n  },\n  time_passed: {\n    ru: 'Это время уже прошло.\\n\\nВыберите время минимум через час от текущего.',\n    hy: 'Ays zhamanaky artsel e.\\n\\nYntreq zhamanak minimum 1 zham hetո.'\n  }\n};\n\nconst errTexts = t[errorType] || t.format;\nreturn [{ json: { text: errTexts[lang] || errTexts.ru } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        500,
+        900
+      ],
+      "id": "i18n-time-error",
+      "name": "I18N Time Error"
+    },
+    {
+      "parameters": {
+        "jsCode": "const lang = $('Merge for Time').item.json.language || 'ru';\n\nconst t = {\n  ru: 'Введите ваше имя:',\n  hy: 'Mutqagrek dzer anuny:'\n};\n\nreturn [{ json: { text: t[lang] || t.ru } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        748
+      ],
+      "id": "i18n-ask-name",
+      "name": "I18N Ask Name"
+    },
+    {
+      "parameters": {
+        "jsCode": "const lang = $('Merge for Name').item.json.language || 'ru';\n\nconst t = {\n  ru: 'Неверное имя.\\n\\nВведите имя (только буквы, до 50 символов):',\n  hy: 'Sxal anun.\\n\\nMutqagrek anuny (miayn tarer, minchev 50 nshan):'\n};\n\nreturn [{ json: { text: t[lang] || t.ru } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        1090
+      ],
+      "id": "i18n-name-error",
+      "name": "I18N Name Error"
+    },
+    {
+      "parameters": {
+        "jsCode": "const pc = $json;\nconst lang = pc.language || 'ru';\n\nconst t = {\n  ru: 'Проверьте данные записи:\\n\\nУслуга: ' + pc.service + '\\nДата: ' + pc.date + '\\nВремя: ' + pc.time + '\\nИмя: ' + pc.name + '\\n\\nВсё верно?',\n  hy: 'Stugek grancman tvyalnery:\\n\\nCarayutyun: ' + pc.service + '\\nAmsakit: ' + pc.date + '\\nZhamanak: ' + pc.time + '\\nAnun: ' + pc.name + '\\n\\nAmen inch chisht e?'\n};\n\nconst btn = {\n  confirm: { ru: 'Подтвердить', hy: 'Hastatել' },\n  cancel: { ru: 'Отмена', hy: 'Chexarkel' }\n};\n\nreturn [{\n  json: {\n    text: t[lang] || t.ru,\n    btnConfirm: btn.confirm[lang] || btn.confirm.ru,\n    btnCancel: btn.cancel[lang] || btn.cancel.ru\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        1000
+      ],
+      "id": "i18n-ask-confirm",
+      "name": "I18N Ask Confirm"
+    },
+    {
+      "parameters": {
+        "jsCode": "const ps = $('Prepare Submit').item.json;\nconst lang = ps.language || 'ru';\n\nconst t = {\n  ru: 'Запись создана!\\n\\nУслуга: ' + ps.service + '\\nДата: ' + ps.date + '\\nВремя: ' + ps.time + '\\nИмя: ' + ps.name + '\\n\\nМы свяжемся с вами для подтверждения.',\n  hy: 'Grancumy stextsved e!\\n\\nCarayutyun: ' + ps.service + '\\nAmsakit: ' + ps.date + '\\nZhamanak: ' + ps.time + '\\nAnun: ' + ps.name + '\\n\\nMenq kkkapvenq dzer het hastatelu hamar.'\n};\n\nconst btn = { ru: 'Записаться снова', hy: 'Nor grvvel' };\n\nreturn [{ json: { text: t[lang] || t.ru, btnBook: btn[lang] || btn.ru } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1220,
+        1190
+      ],
+      "id": "i18n-success",
+      "name": "I18N Success"
+    },
+    {
+      "parameters": {
+        "jsCode": "const lang = $('Prepare Submit').item.json.language || 'ru';\n\nconst t = {\n  ru: 'Произошла ошибка при создании записи.\\n\\nПопробуйте позже или свяжитесь с нами.',\n  hy: 'Grancum stextseluc sxal e texnvel.\\n\\nPordzek aveli ush kam kapveq mer het.'\n};\n\nconst btn = { ru: 'Попробовать снова', hy: 'Pordzel nor' };\n\nreturn [{ json: { text: t[lang] || t.ru, btnRetry: btn[lang] || btn.ru } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        1480
+      ],
+      "id": "i18n-booking-error",
+      "name": "I18N Booking Error"
+    },
+    {
+      "parameters": {
+        "jsCode": "const lang = $('Merge Cancel').item.json.language || 'ru';\n\nconst t = {\n  ru: 'Запись отменена.',\n  hy: 'Grancumy chexarkved e.'\n};\n\nconst btn = { ru: 'Записаться снова', hy: 'Nor grvvel' };\n\nreturn [{ json: { text: t[lang] || t.ru, btnBook: btn[lang] || btn.ru } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        1400
+      ],
+      "id": "i18n-cancelled",
+      "name": "I18N Cancelled"
+    },
+    {
+      "parameters": {
+        "jsCode": "const lang = $('Get State').item.json.language || 'ru';\n\nconst t = {\n  ru: 'Используйте кнопки для навигации или /start чтобы начать сначала.',\n  hy: 'Ogtagorceq kochaknery kam /start skzelu hamar.'\n};\n\nreturn [{ json: { text: t[lang] || t.ru } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -360,
+        870
+      ],
+      "id": "i18n-wrong-input",
+      "name": "I18N Wrong Input"
+    },
+    {
+      "parameters": {
+        "jsCode": "const lang = $('Get State').item.json.language || 'ru';\n\nconst t = {\n  ru: 'Используйте /start чтобы начать.',\n  hy: 'Ogtagorceq /start skzelu hamar.'\n};\n\nreturn [{ json: { text: t[lang] || t.ru } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -720,
+        1290
+      ],
+      "id": "i18n-fallback",
+      "name": "I18N Fallback"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "date-valid-check",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        600,
+        608
+      ],
+      "id": "date-valid-if",
+      "name": "Date Valid?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "time-valid-check",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        600,
+        800
+      ],
+      "id": "time-valid-if",
+      "name": "Time Valid?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $credentials.telegramApi.accessToken }}/answerCallbackQuery",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"callback_query_id\": \"{{ $json.callbackQueryId }}\"}",
+        "options": {
+          "ignoreResponseCode": true
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -370,
+        450
+      ],
+      "id": "answer-callback-parallel",
+      "name": "Answer Callback (Parallel)",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      },
+      "continueOnFail": true
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Extract Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Data": {
+      "main": [
+        [
+          {
+            "node": "Is /start?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Is /my_bookings?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get State",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Is Language?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Is start_booking?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Answer Callback (Parallel)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is /start?": {
+      "main": [
+        [
+          {
+            "node": "Ask Language",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reset on Start": {
+      "main": [
+        []
+      ]
+    },
+    "Answer Callback Booking": {
+      "main": [
+        [
+          {
+            "node": "Init State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Init State": {
+      "main": [
+        [
+          {
+            "node": "Get State1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer Callback Service": {
+      "main": [
+        [
+          {
+            "node": "Map Service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map Service": {
+      "main": [
+        [
+          {
+            "node": "Save Service State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get State": {
+      "main": [
+        [
+          {
+            "node": "Waiting Date?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Waiting Time?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Waiting Name?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Step is Selecting Service?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Step is Waiting Confirm?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Text Instead of Button?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Is Unknown State?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Instead of Button?": {
+      "main": [
+        [
+          {
+            "node": "I18N Wrong Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Step is Selecting Service?": {
+      "main": [
+        [
+          {
+            "node": "Answer Callback Service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Step is Waiting Confirm?": {
+      "main": [
+        [
+          {
+            "node": "Confirm Yes?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Cancel?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Waiting Date?": {
+      "main": [
+        [
+          {
+            "node": "Merge for Date",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge for Date": {
+      "main": [
+        [
+          {
+            "node": "Validate Date",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Date": {
+      "main": [
+        [
+          {
+            "node": "I18N Ask Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Waiting Time?": {
+      "main": [
+        [
+          {
+            "node": "Merge for Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge for Time": {
+      "main": [
+        [
+          {
+            "node": "Validate Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Time": {
+      "main": [
+        [
+          {
+            "node": "I18N Ask Name",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Waiting Name?": {
+      "main": [
+        [
+          {
+            "node": "Merge for Name",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge for Name": {
+      "main": [
+        [
+          {
+            "node": "Valid Name?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Name?": {
+      "main": [
+        [
+          {
+            "node": "Save Name",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "I18N Name Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Name": {
+      "main": [
+        [
+          {
+            "node": "Prepare Confirm",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Confirm": {
+      "main": [
+        [
+          {
+            "node": "I18N Ask Confirm",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm Yes?": {
+      "main": [
+        [
+          {
+            "node": "Answer Callback Confirm",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer Callback Confirm": {
+      "main": [
+        [
+          {
+            "node": "Merge Confirm",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cancel?": {
+      "main": [
+        [
+          {
+            "node": "Answer Callback Cancel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Confirm": {
+      "main": [
+        [
+          {
+            "node": "Get For Submit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get For Submit": {
+      "main": [
+        [
+          {
+            "node": "Prepare Submit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Submit": {
+      "main": [
+        [
+          {
+            "node": "Submit Booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Submit Booking": {
+      "main": [
+        [
+          {
+            "node": "Booking OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Booking OK?": {
+      "main": [
+        [
+          {
+            "node": "Reset State",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reset State on Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reset State": {
+      "main": [
+        [
+          {
+            "node": "I18N Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer Callback Cancel": {
+      "main": [
+        [
+          {
+            "node": "Merge Cancel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Cancel": {
+      "main": [
+        [
+          {
+            "node": "Reset on Cancel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reset on Cancel": {
+      "main": [
+        [
+          {
+            "node": "I18N Cancelled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Service State": {
+      "main": [
+        [
+          {
+            "node": "I18N Ask Date",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is /my_bookings?": {
+      "main": [
+        [
+          {
+            "node": "Get My Bookings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get My Bookings": {
+      "main": [
+        [
+          {
+            "node": "Has Bookings?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Bookings?": {
+      "main": [
+        [
+          {
+            "node": "Format Bookings",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Bookings Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Bookings": {
+      "main": [
+        [
+          {
+            "node": "Send Bookings List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Language": {
+      "main": [
+        [
+          {
+            "node": "Reset on Start",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Language?": {
+      "main": [
+        [
+          {
+            "node": "Save Language",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Language": {
+      "main": [
+        [
+          {
+            "node": "Reset After Language",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reset After Language": {
+      "main": [
+        [
+          {
+            "node": "Welcome Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Welcome Message": {
+      "main": [
+        [
+          {
+            "node": "Send Welcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Welcome": {
+      "main": [
+        []
+      ]
+    },
+    "Is start_booking?": {
+      "main": [
+        [
+          {
+            "node": "Answer Callback Booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get State1": {
+      "main": [
+        [
+          {
+            "node": "I18N Services",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "I18N Services": {
+      "main": [
+        [
+          {
+            "node": "Show Services",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Unknown State?": {
+      "main": [
+        [
+          {
+            "node": "I18N Fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reset State on Error": {
+      "main": [
+        [
+          {
+            "node": "I18N Booking Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "I18N Ask Date": {
+      "main": [
+        [
+          {
+            "node": "Ask Date",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "I18N Ask Time": {
+      "main": [
+        [
+          {
+            "node": "Ask Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "I18N Ask Name": {
+      "main": [
+        [
+          {
+            "node": "Ask Name",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "I18N Name Error": {
+      "main": [
+        [
+          {
+            "node": "Name Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "I18N Ask Confirm": {
+      "main": [
+        [
+          {
+            "node": "Ask Confirm",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "I18N Success": {
+      "main": [
+        [
+          {
+            "node": "Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "I18N Booking Error": {
+      "main": [
+        [
+          {
+            "node": "Booking Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "I18N Cancelled": {
+      "main": [
+        [
+          {
+            "node": "Cancelled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "I18N Wrong Input": {
+      "main": [
+        [
+          {
+            "node": "Wrong Input Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "I18N Fallback": {
+      "main": [
+        [
+          {
+            "node": "Fallback Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "I18N Date Error": {
+      "main": [
+        [
+          {
+            "node": "Date Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "I18N Time Error": {
+      "main": [
+        [
+          {
+            "node": "Time Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Date": {
+      "main": [
+        [
+          {
+            "node": "Date Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Date Valid?": {
+      "main": [
+        [
+          {
+            "node": "Save Date",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "I18N Date Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Time": {
+      "main": [
+        [
+          {
+            "node": "Time Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Time Valid?": {
+      "main": [
+        [
+          {
+            "node": "Save Time",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "I18N Time Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "v5-improved-welcome",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f4dd461caf122138948d103effc6ce1335032c19c41823c5f41587b2e91a909d"
+  },
+  "id": "3G_vctWwTvphu__t4tt9P",
+  "tags": []
+}

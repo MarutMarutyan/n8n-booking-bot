@@ -1,0 +1,429 @@
+{
+  "meta": {
+    "description": "Ноды для выбора мастера - добавить в booking_telegram_v5/v6",
+    "insert_after": "Map Service node",
+    "flow": "Service Selected → Get Masters → Filter by Service → Show Masters → Master Selected → Save Master → Ask Date"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://booking-n8n.duckdns.org/webhook/masters/list",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "YOUR_API_KEY_HERE"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [224, 400],
+      "id": "get-masters-001",
+      "name": "Get Masters List"
+    },
+    {
+      "parameters": {
+        "jsCode": "const service = $('Map Service').item.json.service;\nconst lang = $('Get State').item.json.language || 'ru';\nconst allMasters = $input.first().json.masters || [];\n\n// Фильтруем мастеров по выбранной услуге\nconst filteredMasters = allMasters.filter(m => {\n  if (!m.active) return false;\n  const services = m.services.split(',').map(s => s.trim());\n  return services.includes(service);\n});\n\n// Формируем кнопки для Telegram\nconst buttons = filteredMasters.map(m => ({\n  text: lang === 'hy' ? m.name_hy : m.name_ru,\n  callback_data: `master_${m.id}`\n}));\n\n// Группируем по 2 кнопки в ряд\nconst rows = [];\nfor (let i = 0; i < buttons.length; i += 2) {\n  rows.push(buttons.slice(i, i + 2));\n}\n\nconst texts = {\n  select_master: {\n    ru: 'Выберите мастера:',\n    hy: 'Yntreq varpety:'\n  },\n  no_masters: {\n    ru: 'К сожалению, нет доступных мастеров для этой услуги.',\n    hy: 'Cavok, ayt tsarayutyan hamar varpetner chkan.'\n  }\n};\n\nreturn {\n  hasMasters: filteredMasters.length > 0,\n  text: filteredMasters.length > 0 ? texts.select_master[lang] : texts.no_masters[lang],\n  buttonRows: rows,\n  masters: filteredMasters,\n  service: service,\n  chatId: $('Map Service').item.json.chatId\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [448, 400],
+      "id": "filter-masters-001",
+      "name": "Filter Masters by Service"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "has-masters",
+              "leftValue": "={{ $json.hasMasters }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [672, 400],
+      "id": "has-masters-check",
+      "name": "Has Masters?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": "={{ $json.buttonRows.map(row => ({ row: { buttons: row.map(btn => ({ text: btn.text, additionalFields: { callback_data: btn.callback_data } })) } })) }}"
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [896, 350],
+      "id": "show-masters-001",
+      "name": "Show Masters",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "← Назад к услугам",
+                    "additionalFields": {
+                      "callback_data": "start_booking"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [896, 500],
+      "id": "no-masters-msg",
+      "name": "No Masters Available",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fEbzMGi1kRkMuDpO",
+          "mode": "list",
+          "cachedResultName": "booking_state"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "key",
+              "keyValue": "={{ 'chat_' + $json.chatId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "step": "selecting_master",
+            "service": "={{ $json.service }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "step",
+              "displayName": "step",
+              "type": "string"
+            },
+            {
+              "id": "service",
+              "displayName": "service",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [1120, 350],
+      "id": "save-master-step",
+      "name": "Save Master Step"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "is-master-callback",
+              "leftValue": "={{ $('Extract Data').item.json.callbackData }}",
+              "rightValue": "master_",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [-256, 550],
+      "id": "is-master-callback",
+      "name": "Is Master?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "m1",
+              "name": "chatId",
+              "value": "={{ $('Extract Data').item.json.chatId }}",
+              "type": "number"
+            },
+            {
+              "id": "m2",
+              "name": "masterId",
+              "value": "={{ $('Extract Data').item.json.callbackData.replace('master_', '') }}",
+              "type": "string"
+            },
+            {
+              "id": "m3",
+              "name": "callbackQueryId",
+              "value": "={{ $('Extract Data').item.json.callbackQueryId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [0, 550],
+      "id": "extract-master-id",
+      "name": "Extract Master ID"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $credentials.telegramApi.accessToken }}/answerCallbackQuery",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"callback_query_id\": \"{{ $json.callbackQueryId }}\"}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [0, 650],
+      "id": "answer-cb-master",
+      "name": "Answer Callback Master",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://booking-n8n.duckdns.org/webhook/masters/{{ $json.masterId }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "YOUR_API_KEY_HERE"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [224, 550],
+      "id": "get-master-details",
+      "name": "Get Master Details"
+    },
+    {
+      "parameters": {
+        "jsCode": "const master = $input.first().json;\nconst lang = $('Get State').item.json.language || 'ru';\nconst chatId = $('Extract Master ID').item.json.chatId;\n\nconst masterName = lang === 'hy' ? master.name_hy : master.name_ru;\n\nreturn {\n  chatId: chatId,\n  masterId: master.id,\n  masterName: masterName,\n  masterNameRu: master.name_ru,\n  language: lang\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [448, 550],
+      "id": "prepare-master-data",
+      "name": "Prepare Master Data"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fEbzMGi1kRkMuDpO",
+          "mode": "list",
+          "cachedResultName": "booking_state"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "key",
+              "keyValue": "={{ 'chat_' + $json.chatId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "step": "waiting_date",
+            "master_id": "={{ $json.masterId }}",
+            "master_name": "={{ $json.masterNameRu }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "step",
+              "displayName": "step",
+              "type": "string"
+            },
+            {
+              "id": "master_id",
+              "displayName": "master_id",
+              "type": "string"
+            },
+            {
+              "id": "master_name",
+              "displayName": "master_name",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [672, 550],
+      "id": "save-master-selection",
+      "name": "Save Master Selection"
+    },
+    {
+      "parameters": {
+        "jsCode": "const lang = $input.first().json.language || 'ru';\nconst masterName = $input.first().json.masterName;\nconst service = $('Get State').item.json.service;\n\nconst texts = {\n  you_selected: {\n    ru: `Вы выбрали: ${service}\\nМастер: ${masterName}\\n\\nВведите дату в формате ДД.ММ.ГГГГ\\nНапример: 20.01.2026`,\n    hy: `Duq yntreci: ${service}\\nVarpet: ${masterName}\\n\\nMutqagrek amsakity OR.AM.TARI formatov\\nOrinak: 20.01.2026`\n  }\n};\n\nreturn {\n  text: texts.you_selected[lang],\n  chatId: $input.first().json.chatId\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [896, 550],
+      "id": "prepare-ask-date",
+      "name": "Prepare Ask Date Text"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1120, 550],
+      "id": "ask-date-after-master",
+      "name": "Ask Date (After Master)",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Map Service": {
+      "main": [["Get Masters List"]]
+    },
+    "Get Masters List": {
+      "main": [["Filter Masters by Service"]]
+    },
+    "Filter Masters by Service": {
+      "main": [["Has Masters?"]]
+    },
+    "Has Masters?": {
+      "true": [["Show Masters"]],
+      "false": [["No Masters Available"]]
+    },
+    "Show Masters": {
+      "main": [["Save Master Step"]]
+    },
+    "Is Master?": {
+      "true": [["Extract Master ID", "Answer Callback Master"]]
+    },
+    "Extract Master ID": {
+      "main": [["Get Master Details"]]
+    },
+    "Get Master Details": {
+      "main": [["Prepare Master Data"]]
+    },
+    "Prepare Master Data": {
+      "main": [["Save Master Selection"]]
+    },
+    "Save Master Selection": {
+      "main": [["Prepare Ask Date Text"]]
+    },
+    "Prepare Ask Date Text": {
+      "main": [["Ask Date (After Master)"]]
+    }
+  },
+  "datatable_schema_update": {
+    "booking_state": {
+      "add_columns": [
+        {"name": "master_id", "type": "string"},
+        {"name": "master_name", "type": "string"}
+      ]
+    }
+  },
+  "booking_core_update": {
+    "create_endpoint": {
+      "add_fields": ["master_id", "master_name"]
+    },
+    "google_sheets_bookings": {
+      "add_columns": ["master_id", "master_name"]
+    }
+  }
+}

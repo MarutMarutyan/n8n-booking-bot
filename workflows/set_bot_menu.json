@@ -1,0 +1,64 @@
+{
+  "name": "Set Bot Menu Commands",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bot{{ $credentials.telegramApi.accessToken }}/setMyCommands",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"commands\":[{\"command\":\"start\",\"description\":\"Начать / Սdelays\"},{\"command\":\"book\",\"description\":\"Записаться / Grvvel\"},{\"command\":\"my_bookings\",\"description\":\"Мои записи / Im grancumnery\"},{\"command\":\"help\",\"description\":\"Помощь / Օգdelays\"}]}"
+      },
+      "id": "set-client-menu",
+      "name": "Set Client Bot Menu",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [250, 0],
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bot{{ $credentials.telegramApi.accessToken }}/setMyCommands",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"commands\":[{\"command\":\"start\",\"description\":\"Меню админа\"},{\"command\":\"today\",\"description\":\"Записи на сегодня\"},{\"command\":\"tomorrow\",\"description\":\"Записи на завтра\"},{\"command\":\"week\",\"description\":\"Записи на неделю\"},{\"command\":\"all\",\"description\":\"Все записи\"},{\"command\":\"masters\",\"description\":\"Список мастеров\"}]}"
+      },
+      "id": "set-admin-menu",
+      "name": "Set Admin Bot Menu",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [250, 200],
+      "credentials": {
+        "telegramApi": {
+          "id": "mMq3S8NuUQwrKfEf",
+          "name": "Admin Bot Telegram"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {"node": "Set Client Bot Menu", "type": "main", "index": 0},
+          {"node": "Set Admin Bot Menu", "type": "main", "index": 0}
+        ]
+      ]
+    }
+  },
+  "settings": {"executionOrder": "v1"}
+}

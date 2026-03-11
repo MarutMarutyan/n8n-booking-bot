@@ -1,0 +1,578 @@
+{
+  "meta": {
+    "description": "Ноды для отмены существующей записи через /my_bookings",
+    "flow": "/my_bookings → Get User Bookings → Show Bookings with Cancel buttons → Cancel Callback → Confirm Cancel → Update Status"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "check-my-bookings",
+              "leftValue": "={{ $json.text }}",
+              "rightValue": "/my_bookings",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [-256, 1600],
+      "id": "is-my-bookings-cmd",
+      "name": "Is /my_bookings?"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://booking-n8n.duckdns.org/webhook/bookings/user/{{ $('Extract Data').item.json.chatId }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "YOUR_API_KEY_HERE"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [0, 1600],
+      "id": "get-user-bookings",
+      "name": "Get User Bookings"
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst lang = $('Get State').item.json.language || 'ru';\nconst chatId = $('Extract Data').item.json.chatId;\n\nconst texts = {\n  title: {\n    ru: 'Ваши записи:',\n    hy: 'Dzer grancumnery:'\n  },\n  empty: {\n    ru: 'У вас пока нет активных записей.',\n    hy: 'Duk derevs aktiv grancumner chunek.'\n  },\n  service: { ru: 'Услуга', hy: 'Tsarayutyun' },\n  master: { ru: 'Мастер', hy: 'Varpet' },\n  date: { ru: 'Дата', hy: 'Amsakit' },\n  time: { ru: 'Время', hy: 'Zhamanak' },\n  status_pending: { ru: 'Ожидает', hy: 'Spasum e' },\n  status_confirmed: { ru: 'Подтверждено', hy: 'Hastatved e' },\n  btn_cancel: { ru: 'Отменить', hy: 'Chexarkel' },\n  btn_book_new: { ru: 'Новая запись', hy: 'Nor grancum' }\n};\n\nconst bookings = response.bookings || [];\n\n// Фильтруем только активные (pending, confirmed)\nconst activeBookings = bookings.filter(b => \n  b.status === 'pending' || b.status === 'confirmed'\n);\n\nif (activeBookings.length === 0) {\n  return {\n    hasBookings: false,\n    text: texts.empty[lang],\n    chatId: chatId,\n    buttonRows: [\n      [{ text: texts.btn_book_new[lang], callback_data: 'start_booking' }]\n    ]\n  };\n}\n\n// Формируем текст со списком записей\nlet text = texts.title[lang] + '\\n\\n';\n\nactiveBookings.forEach((b, index) => {\n  const statusText = b.status === 'confirmed' \n    ? texts.status_confirmed[lang] \n    : texts.status_pending[lang];\n  \n  text += `${index + 1}. ${b.service}`;\n  if (b.master_name) {\n    text += ` — ${b.master_name}`;\n  }\n  text += `\\n   📅 ${b.date} ${texts.time[lang].toLowerCase()}: ${b.time}`;\n  text += `\\n   📋 ${statusText}`;\n  text += '\\n\\n';\n});\n\n// Формируем кнопки отмены для каждой записи\nconst buttonRows = activeBookings.map((b, index) => [{\n  text: `❌ ${texts.btn_cancel[lang]} #${index + 1}`,\n  callback_data: `cancel_booking_${b.row_number}`\n}]);\n\n// Добавляем кнопку новой записи\nbuttonRows.push([{\n  text: `➕ ${texts.btn_book_new[lang]}`,\n  callback_data: 'start_booking'\n}]);\n\nreturn {\n  hasBookings: true,\n  text: text.trim(),\n  chatId: chatId,\n  buttonRows: buttonRows,\n  bookingsCount: activeBookings.length\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [224, 1600],
+      "id": "format-bookings-list",
+      "name": "Format Bookings List"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": "={{ $json.buttonRows.map(row => ({ row: { buttons: row.map(btn => ({ text: btn.text, additionalFields: { callback_data: btn.callback_data } })) } })) }}"
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [448, 1600],
+      "id": "show-bookings-list",
+      "name": "Show Bookings List",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "check-cancel-booking",
+              "leftValue": "={{ $('Extract Data').item.json.callbackData }}",
+              "rightValue": "cancel_booking_",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [-256, 1800],
+      "id": "is-cancel-booking-callback",
+      "name": "Is Cancel Booking?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cb1",
+              "name": "chatId",
+              "value": "={{ $('Extract Data').item.json.chatId }}",
+              "type": "number"
+            },
+            {
+              "id": "cb2",
+              "name": "rowNumber",
+              "value": "={{ $('Extract Data').item.json.callbackData.replace('cancel_booking_', '') }}",
+              "type": "string"
+            },
+            {
+              "id": "cb3",
+              "name": "callbackQueryId",
+              "value": "={{ $('Extract Data').item.json.callbackQueryId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [0, 1800],
+      "id": "extract-cancel-data",
+      "name": "Extract Cancel Data"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $credentials.telegramApi.accessToken }}/answerCallbackQuery",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"callback_query_id\": \"{{ $json.callbackQueryId }}\"}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [0, 1900],
+      "id": "answer-cb-cancel-booking",
+      "name": "Answer Callback Cancel Booking",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rowNumber = $input.first().json.rowNumber;\nconst lang = $('Get State').item.json.language || 'ru';\nconst chatId = $input.first().json.chatId;\n\nconst texts = {\n  confirm_cancel: {\n    ru: 'Вы уверены, что хотите отменить запись?',\n    hy: 'Hamozva?eq, vor cankanum eq chexarkel grancumy?'\n  },\n  btn_yes: { ru: 'Да, отменить', hy: 'Ayo, chexarkel' },\n  btn_no: { ru: 'Нет, оставить', hy: 'Voch, toghnel' }\n};\n\nreturn {\n  text: texts.confirm_cancel[lang],\n  btnYes: texts.btn_yes[lang],\n  btnNo: texts.btn_no[lang],\n  chatId: chatId,\n  rowNumber: rowNumber\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [224, 1800],
+      "id": "prepare-cancel-confirm",
+      "name": "Prepare Cancel Confirm"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "={{ $json.btnYes }}",
+                    "additionalFields": {
+                      "callback_data": "={{ 'confirm_cancel_' + $json.rowNumber }}"
+                    }
+                  },
+                  {
+                    "text": "={{ $json.btnNo }}",
+                    "additionalFields": {
+                      "callback_data": "keep_booking"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [448, 1800],
+      "id": "ask-cancel-confirm",
+      "name": "Ask Cancel Confirm",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "check-confirm-cancel",
+              "leftValue": "={{ $('Extract Data').item.json.callbackData }}",
+              "rightValue": "confirm_cancel_",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [-256, 2000],
+      "id": "is-confirm-cancel",
+      "name": "Is Confirm Cancel?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cc1",
+              "name": "chatId",
+              "value": "={{ $('Extract Data').item.json.chatId }}",
+              "type": "number"
+            },
+            {
+              "id": "cc2",
+              "name": "rowNumber",
+              "value": "={{ $('Extract Data').item.json.callbackData.replace('confirm_cancel_', '') }}",
+              "type": "string"
+            },
+            {
+              "id": "cc3",
+              "name": "callbackQueryId",
+              "value": "={{ $('Extract Data').item.json.callbackQueryId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [0, 2000],
+      "id": "extract-confirm-cancel-data",
+      "name": "Extract Confirm Cancel Data"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $credentials.telegramApi.accessToken }}/answerCallbackQuery",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"callback_query_id\": \"{{ $json.callbackQueryId }}\"}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [0, 2100],
+      "id": "answer-cb-confirm-cancel",
+      "name": "Answer Callback Confirm Cancel",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://booking-n8n.duckdns.org/webhook/booking/cancel",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "YOUR_API_KEY_HERE"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"row_number\": {{ $json.rowNumber }},\n  \"chat_id\": {{ $json.chatId }}\n}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [224, 2000],
+      "id": "call-cancel-api",
+      "name": "Call Cancel API"
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst lang = $('Get State').item.json.language || 'ru';\nconst chatId = $('Extract Confirm Cancel Data').item.json.chatId;\n\nconst texts = {\n  success: {\n    ru: 'Запись успешно отменена.',\n    hy: 'Grancumy hajoxutyamb chexarkved e.'\n  },\n  error: {\n    ru: 'Не удалось отменить запись. Попробуйте позже.',\n    hy: 'Chi hajoxvel chexarkel grancumy. Pordzeq aveli ush.'\n  },\n  btn_my_bookings: { ru: 'Мои записи', hy: 'Im grancumnery' },\n  btn_book_new: { ru: 'Новая запись', hy: 'Nor grancum' }\n};\n\nconst success = response.ok === true;\n\nreturn {\n  text: success ? texts.success[lang] : texts.error[lang],\n  chatId: chatId,\n  btnMyBookings: texts.btn_my_bookings[lang],\n  btnBookNew: texts.btn_book_new[lang]\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [448, 2000],
+      "id": "prepare-cancel-result",
+      "name": "Prepare Cancel Result"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "={{ $json.btnMyBookings }}",
+                    "additionalFields": {
+                      "callback_data": "show_my_bookings"
+                    }
+                  },
+                  {
+                    "text": "={{ $json.btnBookNew }}",
+                    "additionalFields": {
+                      "callback_data": "start_booking"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [672, 2000],
+      "id": "send-cancel-result",
+      "name": "Send Cancel Result",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "check-keep-booking",
+              "leftValue": "={{ $('Extract Data').item.json.callbackData }}",
+              "rightValue": "keep_booking",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [-256, 2200],
+      "id": "is-keep-booking",
+      "name": "Is Keep Booking?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const lang = $('Get State').item.json.language || 'ru';\nconst chatId = $('Extract Data').item.json.chatId;\n\nconst texts = {\n  kept: {\n    ru: 'Хорошо, запись сохранена.',\n    hy: 'Lav, grancumy paहpanved e.'\n  },\n  btn_my_bookings: { ru: 'Мои записи', hy: 'Im grancumnery' }\n};\n\nreturn {\n  text: texts.kept[lang],\n  chatId: chatId,\n  btnText: texts.btn_my_bookings[lang]\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [0, 2200],
+      "id": "prepare-keep-msg",
+      "name": "Prepare Keep Message"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "={{ $json.btnText }}",
+                    "additionalFields": {
+                      "callback_data": "show_my_bookings"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [224, 2200],
+      "id": "send-keep-msg",
+      "name": "Send Keep Message",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "check-show-my-bookings",
+              "leftValue": "={{ $('Extract Data').item.json.callbackData }}",
+              "rightValue": "show_my_bookings",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [-256, 1700],
+      "id": "is-show-my-bookings-callback",
+      "name": "Is Show My Bookings Callback?"
+    }
+  ],
+  "connections": {
+    "Is /my_bookings?": {
+      "true": [["Get User Bookings"]]
+    },
+    "Is Show My Bookings Callback?": {
+      "true": [["Get User Bookings"]]
+    },
+    "Get User Bookings": {
+      "main": [["Format Bookings List"]]
+    },
+    "Format Bookings List": {
+      "main": [["Show Bookings List"]]
+    },
+    "Is Cancel Booking?": {
+      "true": [["Extract Cancel Data", "Answer Callback Cancel Booking"]]
+    },
+    "Extract Cancel Data": {
+      "main": [["Prepare Cancel Confirm"]]
+    },
+    "Prepare Cancel Confirm": {
+      "main": [["Ask Cancel Confirm"]]
+    },
+    "Is Confirm Cancel?": {
+      "true": [["Extract Confirm Cancel Data", "Answer Callback Confirm Cancel"]]
+    },
+    "Extract Confirm Cancel Data": {
+      "main": [["Call Cancel API"]]
+    },
+    "Call Cancel API": {
+      "main": [["Prepare Cancel Result"]]
+    },
+    "Prepare Cancel Result": {
+      "main": [["Send Cancel Result"]]
+    },
+    "Is Keep Booking?": {
+      "true": [["Prepare Keep Message"]]
+    },
+    "Prepare Keep Message": {
+      "main": [["Send Keep Message"]]
+    }
+  },
+  "booking_core_endpoints": {
+    "GET /bookings/user/:chatId": {
+      "description": "Получить записи пользователя по chat_id",
+      "response": {
+        "ok": true,
+        "bookings": [
+          {
+            "row_number": 2,
+            "service": "Маникюр",
+            "master_name": "Анна",
+            "date": "25.01.2026",
+            "time": "14:00",
+            "status": "pending"
+          }
+        ]
+      }
+    },
+    "POST /booking/cancel": {
+      "description": "Отменить запись",
+      "request": {
+        "row_number": 2,
+        "chat_id": 123456789
+      },
+      "response": {
+        "ok": true,
+        "message": "Booking cancelled"
+      }
+    }
+  }
+}

@@ -1,0 +1,592 @@
+{
+  "updatedAt": "2026-02-10T19:32:02.321Z",
+  "createdAt": "2026-02-10T19:31:20.346Z",
+  "id": "k0pZHqH8kP7witcS",
+  "name": "booking_api_availability_v1",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "check-availability",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "d66079c9-7f30-495d-98f0-b9b67e7c11dc",
+      "name": "POST Check Availability",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        400
+      ],
+      "webhookId": "2c5e1f4e-46a2-439c-97d8-df4852dab393"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1pjiD5wM9s9tn6nFnbAG-rIsg7jHmuwGNUWhL1RgELBo",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1542284535,
+          "mode": "list",
+          "cachedResultName": "Services"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "id",
+              "lookupValue": "={{ $json.body.service_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "72853580-4b25-4634-8aff-50c58aa441fe",
+      "name": "Fetch Service Info",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        464,
+        224
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "ypGtvl5d70V4d3k3",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1pjiD5wM9s9tn6nFnbAG-rIsg7jHmuwGNUWhL1RgELBo",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1057508834,
+          "mode": "list",
+          "cachedResultName": "Master_Schedules"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "master_id",
+              "lookupValue": "={{ $json.body.master_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "120448de-1815-4b2b-abab-bd8045b0e371",
+      "name": "Fetch Master Schedule",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        464,
+        400
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "ypGtvl5d70V4d3k3",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1pjiD5wM9s9tn6nFnbAG-rIsg7jHmuwGNUWhL1RgELBo",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 515595823,
+          "mode": "list",
+          "cachedResultName": "Bookings"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "master_id",
+              "lookupValue": "={{ $json.body.master_id }}"
+            },
+            {
+              "lookupColumn": "date",
+              "lookupValue": "={{ $json.body.date }}"
+            },
+            {
+              "lookupColumn": "status",
+              "lookupValue": "pending"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9beda82f-df82-4c65-800f-40bcfa7d3868",
+      "name": "Fetch Existing Bookings",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        464,
+        592
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "ypGtvl5d70V4d3k3",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Расчёт свободных слотов для записи\nconst webhook = $('POST Check Availability').first().json.body;\nconst masterId = webhook.master_id;\nconst serviceId = webhook.service_id;\nconst requestedDate = webhook.date;\n\n// === 1. Получить длительность услуги ===\nconst services = $('Fetch Service Info').all();\nlet serviceDuration = 60; // по умолчанию 60 минут\n\nif (services.length > 0) {\n  const service = services[0].json;\n  serviceDuration = parseInt(service.duration) || 60;\n}\n\n// === 2. Получить график мастера на этот день недели ===\nconst schedules = $('Fetch Master Schedule').all();\nconst requestedDateTime = new Date(requestedDate + 'T00:00:00+04:00');\nconst dayOfWeek = requestedDateTime.getDay(); // 0=Sunday, 1=Monday, etc.\n\nlet workStart = '09:00';\nlet workEnd = '19:00';\nlet breakStart = null;\nlet breakEnd = null;\n\n// Найти график на этот день недели\nfor (const item of schedules) {\n  const schedule = item.json;\n  if (parseInt(schedule.day_of_week) === dayOfWeek && schedule.active === 'TRUE') {\n    workStart = schedule.start_time || '09:00';\n    workEnd = schedule.end_time || '19:00';\n    breakStart = schedule.break_start || null;\n    breakEnd = schedule.break_end || null;\n    break;\n  }\n}\n\n// === 3. Получить существующие записи ===\nconst bookings = $('Fetch Existing Bookings').all();\nconst occupiedSlots = [];\n\nfor (const item of bookings) {\n  const booking = item.json;\n  const bookingTime = booking.time;\n  const bookingDuration = parseInt(booking.duration) || 60;\n\n  occupiedSlots.push({\n    start: bookingTime,\n    end: addMinutes(bookingTime, bookingDuration)\n  });\n}\n\n// === 4. Генерация всех возможных слотов (шаг 30 минут) ===\nconst allSlots = [];\nlet currentTime = workStart;\n\nwhile (currentTime < workEnd) {\n  const slotEnd = addMinutes(currentTime, serviceDuration);\n\n  // Проверка: слот полностью в рабочем времени\n  if (slotEnd > workEnd) break;\n\n  // Проверка: слот не попадает на перерыв\n  if (breakStart && breakEnd) {\n    if (!(slotEnd <= breakStart || currentTime >= breakEnd)) {\n      currentTime = addMinutes(currentTime, 30);\n      continue;\n    }\n  }\n\n  // Проверка: слот не занят существующей записью\n  let isOccupied = false;\n  for (const occupied of occupiedSlots) {\n    if (timesOverlap(currentTime, slotEnd, occupied.start, occupied.end)) {\n      isOccupied = true;\n      break;\n    }\n  }\n\n  if (!isOccupied) {\n    allSlots.push(currentTime);\n  }\n\n  currentTime = addMinutes(currentTime, 30);\n}\n\n// === Вспомогательные функции ===\nfunction addMinutes(time, minutes) {\n  const [hours, mins] = time.split(':').map(Number);\n  const totalMins = hours * 60 + mins + minutes;\n  const newHours = Math.floor(totalMins / 60);\n  const newMins = totalMins % 60;\n  return `${String(newHours).padStart(2, '0')}:${String(newMins).padStart(2, '0')}`;\n}\n\nfunction timesOverlap(start1, end1, start2, end2) {\n  return start1 < end2 && end1 > start2;\n}\n\n// === Результат ===\nreturn [{\n  json: {\n    ok: true,\n    date: requestedDate,\n    master_id: masterId,\n    service_id: serviceId,\n    duration: serviceDuration,\n    available_slots: allSlots\n  }\n}];"
+      },
+      "id": "f84e30d7-8f90-4523-a885-db8b3c7e801c",
+      "name": "Calculate Free Slots",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        688,
+        400
+      ]
+    }
+  ],
+  "connections": {
+    "d66079c9-7f30-495d-98f0-b9b67e7c11dc": {
+      "main": [
+        [
+          {
+            "node": "72853580-4b25-4634-8aff-50c58aa441fe",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "120448de-1815-4b2b-abab-bd8045b0e371",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "9beda82f-df82-4c65-800f-40bcfa7d3868",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "72853580-4b25-4634-8aff-50c58aa441fe": {
+      "main": [
+        [
+          {
+            "node": "f84e30d7-8f90-4523-a885-db8b3c7e801c",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "120448de-1815-4b2b-abab-bd8045b0e371": {
+      "main": [
+        [
+          {
+            "node": "f84e30d7-8f90-4523-a885-db8b3c7e801c",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "9beda82f-df82-4c65-800f-40bcfa7d3868": {
+      "main": [
+        [
+          {
+            "node": "f84e30d7-8f90-4523-a885-db8b3c7e801c",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST Check Availability": {
+      "main": [
+        [
+          {
+            "node": "Fetch Service Info",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Master Schedule",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Existing Bookings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Master Schedule": {
+      "main": [
+        [
+          {
+            "node": "Calculate Free Slots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": {},
+  "versionId": "4a61cda7-dcee-41c5-acbf-2e5bd23cc605",
+  "activeVersionId": "4a61cda7-dcee-41c5-acbf-2e5bd23cc605",
+  "versionCounter": 4,
+  "triggerCount": 1,
+  "shared": [
+    {
+      "updatedAt": "2026-02-10T19:31:20.351Z",
+      "createdAt": "2026-02-10T19:31:20.351Z",
+      "role": "workflow:owner",
+      "workflowId": "k0pZHqH8kP7witcS",
+      "projectId": "bbseRZBoXfbAZFar",
+      "project": {
+        "updatedAt": "2026-01-17T22:20:28.353Z",
+        "createdAt": "2026-01-16T19:07:47.252Z",
+        "id": "bbseRZBoXfbAZFar",
+        "name": "Marut Admin <posterarm@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "creatorId": "441ffd02-684f-4340-b7d9-7258bacf3170",
+        "projectRelations": [
+          {
+            "updatedAt": "2026-01-16T19:07:47.253Z",
+            "createdAt": "2026-01-16T19:07:47.253Z",
+            "userId": "441ffd02-684f-4340-b7d9-7258bacf3170",
+            "projectId": "bbseRZBoXfbAZFar",
+            "user": {
+              "updatedAt": "2026-02-10T19:06:14.000Z",
+              "createdAt": "2026-01-16T19:07:46.796Z",
+              "id": "441ffd02-684f-4340-b7d9-7258bacf3170",
+              "email": "posterarm@gmail.com",
+              "firstName": "Marut",
+              "lastName": "Admin",
+              "personalizationAnswers": {
+                "version": "v4",
+                "personalization_survey_submitted_at": "2026-01-16T19:18:00.944Z",
+                "personalization_survey_n8n_version": "2.3.6",
+                "automationGoalDevops": [
+                  "monitoring-alerting",
+                  "incident-response"
+                ],
+                "companyType": "systems-integrator",
+                "role": "it"
+              },
+              "settings": {
+                "userActivated": true,
+                "firstSuccessfulWorkflowId": "IPkYaCdNjhbtHAwLk1qKj",
+                "userActivatedAt": 1768679331827,
+                "npsSurvey": {
+                  "responded": true,
+                  "lastShownAt": 1770540451716
+                },
+                "easyAIWorkflowOnboarded": true
+              },
+              "disabled": false,
+              "mfaEnabled": false,
+              "lastActiveAt": "2026-02-10",
+              "isPending": false
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "tags": [],
+  "activeVersion": {
+    "updatedAt": "2026-02-10T19:33:09.000Z",
+    "createdAt": "2026-02-10T19:32:02.323Z",
+    "versionId": "4a61cda7-dcee-41c5-acbf-2e5bd23cc605",
+    "workflowId": "k0pZHqH8kP7witcS",
+    "nodes": [
+      {
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "check-availability",
+          "responseMode": "lastNode",
+          "options": {}
+        },
+        "id": "d66079c9-7f30-495d-98f0-b9b67e7c11dc",
+        "name": "POST Check Availability",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2,
+        "position": [
+          240,
+          400
+        ],
+        "webhookId": "2c5e1f4e-46a2-439c-97d8-df4852dab393"
+      },
+      {
+        "parameters": {
+          "authentication": "serviceAccount",
+          "documentId": {
+            "__rl": true,
+            "value": "1pjiD5wM9s9tn6nFnbAG-rIsg7jHmuwGNUWhL1RgELBo",
+            "mode": "id"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": 1542284535,
+            "mode": "list",
+            "cachedResultName": "Services"
+          },
+          "filtersUI": {
+            "values": [
+              {
+                "lookupColumn": "id",
+                "lookupValue": "={{ $json.body.service_id }}"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "72853580-4b25-4634-8aff-50c58aa441fe",
+        "name": "Fetch Service Info",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.5,
+        "position": [
+          464,
+          224
+        ],
+        "credentials": {
+          "googleApi": {
+            "id": "ypGtvl5d70V4d3k3",
+            "name": "Google Service Account account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "authentication": "serviceAccount",
+          "documentId": {
+            "__rl": true,
+            "value": "1pjiD5wM9s9tn6nFnbAG-rIsg7jHmuwGNUWhL1RgELBo",
+            "mode": "id"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": 1057508834,
+            "mode": "list",
+            "cachedResultName": "Master_Schedules"
+          },
+          "filtersUI": {
+            "values": [
+              {
+                "lookupColumn": "master_id",
+                "lookupValue": "={{ $json.body.master_id }}"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "120448de-1815-4b2b-abab-bd8045b0e371",
+        "name": "Fetch Master Schedule",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.5,
+        "position": [
+          464,
+          400
+        ],
+        "credentials": {
+          "googleApi": {
+            "id": "ypGtvl5d70V4d3k3",
+            "name": "Google Service Account account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "authentication": "serviceAccount",
+          "documentId": {
+            "__rl": true,
+            "value": "1pjiD5wM9s9tn6nFnbAG-rIsg7jHmuwGNUWhL1RgELBo",
+            "mode": "id"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": 515595823,
+            "mode": "list",
+            "cachedResultName": "Bookings"
+          },
+          "filtersUI": {
+            "values": [
+              {
+                "lookupColumn": "master_id",
+                "lookupValue": "={{ $json.body.master_id }}"
+              },
+              {
+                "lookupColumn": "date",
+                "lookupValue": "={{ $json.body.date }}"
+              },
+              {
+                "lookupColumn": "status",
+                "lookupValue": "pending"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "9beda82f-df82-4c65-800f-40bcfa7d3868",
+        "name": "Fetch Existing Bookings",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.5,
+        "position": [
+          464,
+          592
+        ],
+        "credentials": {
+          "googleApi": {
+            "id": "ypGtvl5d70V4d3k3",
+            "name": "Google Service Account account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "jsCode": "// Расчёт свободных слотов для записи\nconst webhook = $('POST Check Availability').first().json.body;\nconst masterId = webhook.master_id;\nconst serviceId = webhook.service_id;\nconst requestedDate = webhook.date;\n\n// === 1. Получить длительность услуги ===\nconst services = $('Fetch Service Info').all();\nlet serviceDuration = 60; // по умолчанию 60 минут\n\nif (services.length > 0) {\n  const service = services[0].json;\n  serviceDuration = parseInt(service.duration) || 60;\n}\n\n// === 2. Получить график мастера на этот день недели ===\nconst schedules = $('Fetch Master Schedule').all();\nconst requestedDateTime = new Date(requestedDate + 'T00:00:00+04:00');\nconst dayOfWeek = requestedDateTime.getDay(); // 0=Sunday, 1=Monday, etc.\n\nlet workStart = '09:00';\nlet workEnd = '19:00';\nlet breakStart = null;\nlet breakEnd = null;\n\n// Найти график на этот день недели\nfor (const item of schedules) {\n  const schedule = item.json;\n  if (parseInt(schedule.day_of_week) === dayOfWeek && schedule.active === 'TRUE') {\n    workStart = schedule.start_time || '09:00';\n    workEnd = schedule.end_time || '19:00';\n    breakStart = schedule.break_start || null;\n    breakEnd = schedule.break_end || null;\n    break;\n  }\n}\n\n// === 3. Получить существующие записи ===\nconst bookings = $('Fetch Existing Bookings').all();\nconst occupiedSlots = [];\n\nfor (const item of bookings) {\n  const booking = item.json;\n  const bookingTime = booking.time;\n  const bookingDuration = parseInt(booking.duration) || 60;\n\n  occupiedSlots.push({\n    start: bookingTime,\n    end: addMinutes(bookingTime, bookingDuration)\n  });\n}\n\n// === 4. Генерация всех возможных слотов (шаг 30 минут) ===\nconst allSlots = [];\nlet currentTime = workStart;\n\nwhile (currentTime < workEnd) {\n  const slotEnd = addMinutes(currentTime, serviceDuration);\n\n  // Проверка: слот полностью в рабочем времени\n  if (slotEnd > workEnd) break;\n\n  // Проверка: слот не попадает на перерыв\n  if (breakStart && breakEnd) {\n    if (!(slotEnd <= breakStart || currentTime >= breakEnd)) {\n      currentTime = addMinutes(currentTime, 30);\n      continue;\n    }\n  }\n\n  // Проверка: слот не занят существующей записью\n  let isOccupied = false;\n  for (const occupied of occupiedSlots) {\n    if (timesOverlap(currentTime, slotEnd, occupied.start, occupied.end)) {\n      isOccupied = true;\n      break;\n    }\n  }\n\n  if (!isOccupied) {\n    allSlots.push(currentTime);\n  }\n\n  currentTime = addMinutes(currentTime, 30);\n}\n\n// === Вспомогательные функции ===\nfunction addMinutes(time, minutes) {\n  const [hours, mins] = time.split(':').map(Number);\n  const totalMins = hours * 60 + mins + minutes;\n  const newHours = Math.floor(totalMins / 60);\n  const newMins = totalMins % 60;\n  return `${String(newHours).padStart(2, '0')}:${String(newMins).padStart(2, '0')}`;\n}\n\nfunction timesOverlap(start1, end1, start2, end2) {\n  return start1 < end2 && end1 > start2;\n}\n\n// === Результат ===\nreturn [{\n  json: {\n    ok: true,\n    date: requestedDate,\n    master_id: masterId,\n    service_id: serviceId,\n    duration: serviceDuration,\n    available_slots: allSlots\n  }\n}];"
+        },
+        "id": "f84e30d7-8f90-4523-a885-db8b3c7e801c",
+        "name": "Calculate Free Slots",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          688,
+          400
+        ]
+      }
+    ],
+    "connections": {
+      "d66079c9-7f30-495d-98f0-b9b67e7c11dc": {
+        "main": [
+          [
+            {
+              "node": "72853580-4b25-4634-8aff-50c58aa441fe",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "120448de-1815-4b2b-abab-bd8045b0e371",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "9beda82f-df82-4c65-800f-40bcfa7d3868",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "72853580-4b25-4634-8aff-50c58aa441fe": {
+        "main": [
+          [
+            {
+              "node": "f84e30d7-8f90-4523-a885-db8b3c7e801c",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "120448de-1815-4b2b-abab-bd8045b0e371": {
+        "main": [
+          [
+            {
+              "node": "f84e30d7-8f90-4523-a885-db8b3c7e801c",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "9beda82f-df82-4c65-800f-40bcfa7d3868": {
+        "main": [
+          [
+            {
+              "node": "f84e30d7-8f90-4523-a885-db8b3c7e801c",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "POST Check Availability": {
+        "main": [
+          [
+            {
+              "node": "Fetch Service Info",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "Fetch Master Schedule",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "Fetch Existing Bookings",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Fetch Master Schedule": {
+        "main": [
+          [
+            {
+              "node": "Calculate Free Slots",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "authors": "Marut Admin",
+    "name": "Version 4a61cda7",
+    "description": "",
+    "autosaved": false,
+    "workflowPublishHistory": [
+      {
+        "createdAt": "2026-02-10T19:33:09.350Z",
+        "id": 278,
+        "workflowId": "k0pZHqH8kP7witcS",
+        "versionId": "4a61cda7-dcee-41c5-acbf-2e5bd23cc605",
+        "event": "activated",
+        "userId": "441ffd02-684f-4340-b7d9-7258bacf3170"
+      }
+    ]
+  }
+}

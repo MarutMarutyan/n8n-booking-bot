@@ -1,0 +1,362 @@
+{
+  "meta": {
+    "description": "Патч для добавления мультиязычности в booking_telegram_v5"
+  },
+  "nodes_to_add": [
+    {
+      "parameters": {
+        "chatId": "={{ $('Extract Data').item.json.chatId }}",
+        "text": "Ընտրեք լdelays / Выберите язык:",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Հայերdelays",
+                    "additionalFields": {
+                      "callback_data": "lang_hy"
+                    }
+                  },
+                  {
+                    "text": "Русский",
+                    "additionalFields": {
+                      "callback_data": "lang_ru"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [0, -200],
+      "id": "ask-language-001",
+      "name": "Ask Language",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "check-lang-callback",
+              "leftValue": "={{ $('Extract Data').item.json.callbackData }}",
+              "rightValue": "lang_",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [-256, -100],
+      "id": "is-language-001",
+      "name": "Is Language?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $credentials.telegramApi.accessToken }}/answerCallbackQuery",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"callback_query_id\": \"{{ $('Extract Data').item.json.callbackQueryId }}\"}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [0, -100],
+      "id": "answer-cb-language",
+      "name": "Answer Callback Language",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "lang1",
+              "name": "language",
+              "value": "={{ $('Extract Data').item.json.callbackData.replace('lang_', '') }}",
+              "type": "string"
+            },
+            {
+              "id": "lang2",
+              "name": "chatId",
+              "value": "={{ $('Extract Data').item.json.chatId }}",
+              "type": "number"
+            },
+            {
+              "id": "lang3",
+              "name": "firstName",
+              "value": "={{ $('Extract Data').item.json.firstName }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [224, -100],
+      "id": "extract-language-001",
+      "name": "Extract Language"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fEbzMGi1kRkMuDpO",
+          "mode": "list",
+          "cachedResultName": "booking_state",
+          "cachedResultUrl": "/projects/bbseRZBoXfbAZFar/datatables/fEbzMGi1kRkMuDpO"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "key",
+              "keyValue": "={{ 'chat_' + $json.chatId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "key": "={{ 'chat_' + $json.chatId }}",
+            "step": "selecting_service",
+            "language": "={{ $json.language }}",
+            "service": "",
+            "date": "",
+            "time": "",
+            "name": ""
+          },
+          "matchingColumns": ["key"],
+          "schema": [
+            {
+              "id": "key",
+              "displayName": "key",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "step",
+              "displayName": "step",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "language",
+              "displayName": "language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "service",
+              "displayName": "service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [448, -100],
+      "id": "save-language-001",
+      "name": "Save Language"
+    },
+    {
+      "parameters": {
+        "jsCode": "const lang = $input.first().json.language;\nconst name = $input.first().json.firstName;\n\nconst texts = {\n  welcome: {\n    ru: `Добро пожаловать, ${name}!\\n\\nЯ бот салона красоты.\\n\\nУ нас вы можете записаться на:\\n• Маникюр\\n• Педикюр\\n• Стрижка\\n\\nНажмите кнопку ниже, чтобы записаться.`,\n    hy: `Bari galust, ${name}!\\n\\nEs gexeckutyan saloni botn em.\\n\\nDuq karogh eq grvvel:\\n• Manikյur\\n• Pedikյur\\n• Sanrvatsum\\n\\nSexmeq stev kochaky grvvelu hamar.`\n  },\n  btn_book: {\n    ru: \"Записаться\",\n    hy: \"Grvvel\"\n  }\n};\n\nreturn {\n  text: texts.welcome[lang] || texts.welcome.ru,\n  btnText: texts.btn_book[lang] || texts.btn_book.ru,\n  chatId: $input.first().json.chatId,\n  language: lang\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [672, -100],
+      "id": "prepare-welcome-001",
+      "name": "Prepare Welcome Text"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "={{ $json.btnText }}",
+                    "additionalFields": {
+                      "callback_data": "start_booking"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [896, -100],
+      "id": "send-welcome-multilang-001",
+      "name": "Send Welcome (Multilang)",
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "check-language-cmd",
+              "leftValue": "={{ $json.text }}",
+              "rightValue": "/language",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [-256, -300],
+      "id": "is-language-cmd-001",
+      "name": "Is /language?"
+    }
+  ],
+  "connections_to_add": {
+    "Is /start?": {
+      "true": ["Ask Language"]
+    },
+    "Is /language?": {
+      "true": ["Ask Language"]
+    },
+    "Is Language?": {
+      "true": ["Answer Callback Language", "Extract Language"]
+    },
+    "Extract Language": {
+      "main": ["Save Language"]
+    },
+    "Save Language": {
+      "main": ["Prepare Welcome Text"]
+    },
+    "Prepare Welcome Text": {
+      "main": ["Send Welcome (Multilang)"]
+    },
+    "Extract Data": {
+      "main": ["Is /language?", "Is Language?"]
+    }
+  },
+  "nodes_to_modify": {
+    "Welcome": {
+      "action": "disconnect_from_start",
+      "note": "Отключить от Is /start? → True, теперь используется Ask Language"
+    },
+    "Show Services": {
+      "action": "add_code_node_before",
+      "note": "Добавить Code node для генерации текста на нужном языке"
+    }
+  }
+}

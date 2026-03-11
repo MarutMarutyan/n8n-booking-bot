@@ -1,0 +1,1984 @@
+{
+  "name": "booking_core_v1_v2",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "3e846e48-21b9-4e4d-9089-53f56847c01a",
+      "name": "Trigger Manual",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        480,
+        -176
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "test-chat-id",
+              "name": "chat_id",
+              "value": "123456789",
+              "type": "string"
+            },
+            {
+              "id": "test-name",
+              "name": "name",
+              "value": "Тест Клиент",
+              "type": "string"
+            },
+            {
+              "id": "test-service",
+              "name": "service",
+              "value": "Стрижка",
+              "type": "string"
+            },
+            {
+              "id": "test-date",
+              "name": "date",
+              "value": "={{ $now.plus({ days: 1 }).format('yyyy-MM-dd') }}",
+              "type": "string"
+            },
+            {
+              "id": "test-time",
+              "name": "time",
+              "value": "14:00",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "be089898-65ee-465c-bb72-cd0664abe6b3",
+      "name": "Test Data (Manual)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        704,
+        -176
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "booking/create",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "702ef299-4fce-433a-97c0-78dd654d6a70",
+      "name": "Webhook In",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        416,
+        48
+      ],
+      "webhookId": "b2a49385-4daf-4897-be4f-e936e2b8df88",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "cond-chat-id",
+              "leftValue": "={{ $json.body?.chat_id ?? $json.chat_id ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            },
+            {
+              "id": "cond-service",
+              "leftValue": "={{ $json.body?.service ?? $json.service ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            },
+            {
+              "id": "cond-date",
+              "leftValue": "={{ $json.body?.date ?? $json.date ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            },
+            {
+              "id": "cond-time",
+              "leftValue": "={{ $json.body?.time ?? $json.time ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            },
+            {
+              "id": "cond-name",
+              "leftValue": "={{ $json.body?.name ?? $json.name ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "38684f71-64dc-460e-9471-e1e0eec48d48",
+      "name": "Validate Required Fields",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        720,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"ok\": false,\n  \"error\": \"validation_failed\",\n  \"message\": \"Required fields: chat_id, name, service, date, time\"\n}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "5b62aec9-339e-4612-b790-b0696a82e48a",
+      "name": "Response Validation Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1136,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bbr1",
+              "name": "chat_id",
+              "value": "={{ String($json.body.chat_id || $json.chat_id) }}",
+              "type": "string"
+            },
+            {
+              "id": "bbr2",
+              "name": "stage",
+              "value": "new",
+              "type": "string"
+            },
+            {
+              "id": "bbr3",
+              "name": "name",
+              "value": "={{ $json.body.name || $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "bbr4",
+              "name": "service",
+              "value": "={{ $json.body.service || $json.service }}",
+              "type": "string"
+            },
+            {
+              "id": "bbr5",
+              "name": "date",
+              "value": "={{ $json.body.date || $json.date }}",
+              "type": "string"
+            },
+            {
+              "id": "bbr6",
+              "name": "time",
+              "value": "={{ $json.body.time || $json.time }}",
+              "type": "string"
+            },
+            {
+              "id": "bbr7",
+              "name": "master_id",
+              "value": "={{ $json.body.master_id || $json.master_id || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "bbr8",
+              "name": "master_name",
+              "value": "={{ $json.body.master_name || $json.master_name || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "bbr9",
+              "name": "status",
+              "value": "={{ $json.body.status || 'pending' }}",
+              "type": "string"
+            },
+            {
+              "id": "bbr10",
+              "name": "booking_ts",
+              "value": "={{ $now.toMillis() }}",
+              "type": "number"
+            },
+            {
+              "id": "bbr11",
+              "name": "created_at",
+              "value": "={{ $now.toFormat('yyyy-MM-dd HH:mm:ss') }}",
+              "type": "string"
+            },
+            {
+              "id": "bbr12",
+              "name": "updated_at",
+              "value": "={{ $now.toFormat('yyyy-MM-dd HH:mm:ss') }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "f8afe47a-6700-42bd-89bf-fe3356f5f8c2",
+      "name": "Build Booking Row",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        960,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1pjiD5wM9s9tn6nFnbAG-rIsg7jHmuwGNUWhL1RgELBo",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 515595823,
+          "mode": "list",
+          "cachedResultName": "Bookings",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1pjiD5wM9s9tn6nFnbAG-rIsg7jHmuwGNUWhL1RgELBo/edit#gid=515595823"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false,
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "08c45dd6-cb7e-4c04-8196-3bb9fa698253",
+      "name": "Append to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1200,
+        -96
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "ypGtvl5d70V4d3k3",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, booking: { chat_id: $json.chat_id || \"\", name: $json.name || \"\", service: $json.service || \"\", date: $json.date || \"\", time: $json.time || \"\", status: $json.status || \"pending\" } }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "24fc15db-52af-4e47-b846-2706bef9dcbd",
+      "name": "Response Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1580,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-api-key",
+              "leftValue": "={{ $json.headers['x-api-key'] ?? '' }}",
+              "rightValue": "sk-booking-salon-2026-secret",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "api-key-check-001",
+      "name": "Check API Key",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        576,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"ok\": false,\n  \"error\": \"unauthorized\",\n  \"message\": \"Invalid or missing API key. Set X-API-Key header.\"\n}",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "id": "api-key-error-001",
+      "name": "Response Unauthorized",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        848,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "booking/list",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-list-001",
+      "name": "Webhook List",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        480,
+        400
+      ],
+      "webhookId": "list-bookings-webhook",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-api-key-list",
+              "leftValue": "={{ $json.headers['x-api-key'] ?? '' }}",
+              "rightValue": "sk-booking-salon-2026-secret",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "api-key-check-list",
+      "name": "Check API Key List",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        608,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"ok\": false,\n  \"error\": \"unauthorized\",\n  \"message\": \"Invalid or missing API key. Set X-API-Key header.\"\n}",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "id": "response-list-unauthorized",
+      "name": "Response List Unauthorized",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        848,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1pjiD5wM9s9tn6nFnbAG-rIsg7jHmuwGNUWhL1RgELBo",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 515595823,
+          "mode": "list",
+          "cachedResultName": "Bookings",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1pjiD5wM9s9tn6nFnbAG-rIsg7jHmuwGNUWhL1RgELBo/edit#gid=515595823"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "chat_id",
+              "lookupValue": "={{ $json.body?.chat_id ?? '' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "get-bookings-001",
+      "name": "Get Bookings",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        576
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "ypGtvl5d70V4d3k3",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const bookings = $input.all().map(item => ({\n  name: item.json.name,\n  service: item.json.service,\n  date: item.json.date,\n  time: item.json.time,\n  status: item.json.status,\n  master_name: item.json.master_name,\n  master_id: item.json.master_id,\n  price: item.json.price,\n  chat_id: item.json.chat_id,\n  created_at: item.json.created_at,\n  booking_ts: item.json.booking_ts\n}));\n\nreturn [{ json: { ok: true, bookings: bookings } }];"
+      },
+      "id": "format-list-response",
+      "name": "Format List Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1088,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "response-list-success",
+      "name": "Response List Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1328,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-chat-id-or-all-1",
+              "leftValue": "={{ $json.body?.chat_id ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            },
+            {
+              "id": "cond-chat-id-or-all-2",
+              "leftValue": "={{ $json.body?.all ?? '' }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "validate-list-chat-id",
+      "name": "Validate List Chat ID",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        224,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"ok\": false,\n  \"error\": \"validation_failed\",\n  \"message\": \"Required field: chat_id\"\n}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "response-list-bad-request",
+      "name": "Response List Bad Request",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        720
+      ]
+    },
+    {
+      "id": "send-admin-notif-001",
+      "name": "Send Admin Notification",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1580,
+        -240
+      ],
+      "parameters": {
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        },
+        "operation": "sendMessage",
+        "resource": "message",
+        "chatId": "5328313377",
+        "text": "={{ \"🔔 *Новая запись!*\\n\\n👤 Имя: \" + $json.name + \"\\n💅 Услуга: \" + $json.service + \"\\n🎨 Мастер: \" + ($json.master_name || 'Любой') + \"\\n📅 Дата: \" + $json.date + \"\\n🕐 Время: \" + $json.time + \"\\n📱 Chat ID: \" + $json.chat_id }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✅ Подтвердить",
+                    "additionalFields": {
+                      "callback_data": "={{ 'confirm_' + $json.chat_id + '|' + $json.booking_ts }}"
+                    }
+                  },
+                  {
+                    "text": "❌ Отклонить",
+                    "additionalFields": {
+                      "callback_data": "={{ 'reject_' + $json.chat_id + '|' + $json.booking_ts }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "mMq3S8NuUQwrKfEf",
+          "name": "Ai automation studi Admin_bot"
+        }
+      }
+    },
+    {
+      "id": "wh-services-001",
+      "name": "Webhook Services",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        416,
+        800
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "booking/services",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "services-webhook-001"
+    },
+    {
+      "id": "auth-services-001",
+      "name": "Auth Services",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        576,
+        800
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.headers['x-api-key'] ?? '' }}",
+              "rightValue": "sk-booking-salon-2026-secret",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "read-services-001",
+      "name": "Read Services",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        736,
+        800
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "1pjiD5wM9s9tn6nFnbAG-rIsg7jHmuwGNUWhL1RgELBo",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1542284535,
+          "mode": "list",
+          "cachedResultName": "Services"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "active",
+              "lookupValue": "true"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "ypGtvl5d70V4d3k3",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "id": "fmt-services-001",
+      "name": "Format Services",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        800
+      ],
+      "parameters": {
+        "jsCode": "const services = $input.all().map(item => ({\n  id: item.json.id,\n  name_ru: item.json.name_ru,\n  name_hy: item.json.name_hy,\n  description_ru: item.json.description_ru || '',\n  description_hy: item.json.description_hy || '',\n  price: item.json.price,\n  duration: item.json.duration,\n  requires_workplace: item.json.requires_workplace\n}));\nreturn [{ json: { ok: true, services } }];"
+      }
+    },
+    {
+      "id": "resp-services-001",
+      "name": "Response Services",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1180,
+        800
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "resp-services-unauth",
+      "name": "Response Services Unauth",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        736,
+        944
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"ok\":false,\"error\":\"unauthorized\"}",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    },
+    {
+      "id": "wh-masters-001",
+      "name": "Webhook Masters",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        416,
+        1100
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "booking/masters",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "masters-webhook-001"
+    },
+    {
+      "id": "auth-masters-001",
+      "name": "Auth Masters",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        576,
+        1100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.headers['x-api-key'] ?? '' }}",
+              "rightValue": "sk-booking-salon-2026-secret",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "read-masters-001",
+      "name": "Read Masters",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        736,
+        1100
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "1pjiD5wM9s9tn6nFnbAG-rIsg7jHmuwGNUWhL1RgELBo",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 626703212,
+          "mode": "list",
+          "cachedResultName": "Masters"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "active",
+              "lookupValue": "true"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "ypGtvl5d70V4d3k3",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "id": "fmt-masters-001",
+      "name": "Format Masters",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        1100
+      ],
+      "parameters": {
+        "jsCode": "const masters = $input.all().map(item => ({\n  id: item.json.id,\n  name_ru: item.json.name_ru,\n  name_hy: item.json.name_hy,\n  specialization_ru: item.json.specialization_ru || '',\n  specialization_hy: item.json.specialization_hy || '',\n  services: item.json.services || ''\n}));\nreturn [{ json: { ok: true, masters } }];"
+      }
+    },
+    {
+      "id": "resp-masters-001",
+      "name": "Response Masters",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1180,
+        1100
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "resp-masters-unauth",
+      "name": "Response Masters Unauth",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        736,
+        1244
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"ok\":false,\"error\":\"unauthorized\"}",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    },
+    {
+      "id": "wh-avail-001",
+      "name": "Webhook Availability",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        416,
+        1400
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "booking/check-availability",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "avail-webhook-001"
+    },
+    {
+      "id": "auth-avail-001",
+      "name": "Auth Availability",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        576,
+        1400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c3",
+              "leftValue": "={{ $json.headers['x-api-key'] ?? '' }}",
+              "rightValue": "sk-booking-salon-2026-secret",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "validate-avail-001",
+      "name": "Validate Avail Params",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        736,
+        1400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "v1",
+              "leftValue": "={{ $json.body?.date ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            },
+            {
+              "id": "v2",
+              "leftValue": "={{ $json.body?.master_id ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "read-schedule-001",
+      "name": "Read Schedule",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        960,
+        1400
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "1pjiD5wM9s9tn6nFnbAG-rIsg7jHmuwGNUWhL1RgELBo",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1057508834,
+          "mode": "list",
+          "cachedResultName": "Master_Schedules"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "master_id",
+              "lookupValue": "={{ $('Webhook Availability').first().json.body.master_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "ypGtvl5d70V4d3k3",
+          "name": "Google Service Account account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "read-bookings-avail-001",
+      "name": "Read Bookings For Day",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        960,
+        1560
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "1pjiD5wM9s9tn6nFnbAG-rIsg7jHmuwGNUWhL1RgELBo",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 515595823,
+          "mode": "list",
+          "cachedResultName": "Bookings"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "date",
+              "lookupValue": "={{ $('Webhook Availability').first().json.body.date }}"
+            },
+            {
+              "lookupColumn": "master_id",
+              "lookupValue": "={{ $('Webhook Availability').first().json.body.master_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "ypGtvl5d70V4d3k3",
+          "name": "Google Service Account account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "calc-slots-001",
+      "name": "Calculate Free Slots",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        1480
+      ],
+      "parameters": {
+        "jsCode": "// Получаем данные запроса\nconst webhookData = $('Webhook Availability').first().json.body;\nconst date = webhookData.date; // формат DD.MM.YYYY\nconst duration = parseInt(webhookData.duration || 60);\nconst interval = parseInt(webhookData.interval || 30);\n\n// Определяем день недели из даты (0=вс, 1=пн, ..., 6=сб)\nconst parts = date.split('.');\nconst dateObj = new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]));\nconst dayOfWeek = dateObj.getDay(); // число 0-6\n\n// Расписание мастера — ищем строку с нужным day_of_week\nconst scheduleItems = $('Read Schedule').all();\nconst daySchedule = scheduleItems.find(s => {\n  const dow = s.json.day_of_week;\n  return parseInt(dow) === dayOfWeek && String(s.json.active).trim().toUpperCase() === 'TRUE';\n});\n\nif (!daySchedule) {\n  return [{ json: { ok: true, date, slots: [], message: 'Master does not work on this day' } }];\n}\n\n// Занятые слоты из существующих бронирований\nlet bookedTimes = [];\ntry {\n  const bookingItems = $('Read Bookings For Day').all();\n  bookedTimes = bookingItems\n    .filter(b => b.json.status !== 'cancelled')\n    .map(b => String(b.json.time).trim());\n} catch(e) {\n  bookedTimes = [];\n}\n\n// Генерируем свободные слоты\nconst toMinutes = (t) => {\n  const clean = String(t).trim();\n  const [h, m] = clean.split(':').map(Number);\n  return h * 60 + m;\n};\nconst toTime = (mins) => {\n  const h = Math.floor(mins / 60).toString().padStart(2, '0');\n  const m = (mins % 60).toString().padStart(2, '0');\n  return h + ':' + m;\n};\n\nconst startMin = toMinutes(daySchedule.json.start_time);\nconst endMin = toMinutes(daySchedule.json.end_time);\nconst breakStart = daySchedule.json.break_start ? toMinutes(daySchedule.json.break_start) : null;\nconst breakEnd = daySchedule.json.break_end ? toMinutes(daySchedule.json.break_end) : null;\n\nconst freeSlots = [];\nfor (let t = startMin; t + duration <= endMin; t += interval) {\n  const slotEnd = t + duration;\n  // Пропускаем обед\n  if (breakStart !== null && breakEnd !== null) {\n    if (t < breakEnd && slotEnd > breakStart) continue;\n  }\n  const timeStr = toTime(t);\n  // Пропускаем занятые\n  if (bookedTimes.includes(timeStr)) continue;\n  freeSlots.push(timeStr);\n}\n\nreturn [{ json: { ok: true, date, slots: freeSlots } }];"
+      }
+    },
+    {
+      "id": "resp-avail-001",
+      "name": "Response Availability",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1440,
+        1480
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "resp-avail-unauth",
+      "name": "Response Avail Unauth",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        736,
+        1560
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"ok\":false,\"error\":\"unauthorized\"}",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    },
+    {
+      "id": "resp-avail-bad",
+      "name": "Response Avail Bad Request",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        1700
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"ok\":false,\"error\":\"validation_failed\",\"message\":\"Required: date (DD.MM.YYYY), master_id, duration\"}",
+        "options": {
+          "responseCode": 400
+        }
+      }
+    },
+    {
+      "id": "is-all-bookings-001",
+      "name": "Is All Bookings?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        340
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-is-all",
+              "leftValue": "={{ $json.body?.all ?? '' }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1pjiD5wM9s9tn6nFnbAG-rIsg7jHmuwGNUWhL1RgELBo",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 515595823,
+          "mode": "list",
+          "cachedResultName": "Bookings",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1pjiD5wM9s9tn6nFnbAG-rIsg7jHmuwGNUWhL1RgELBo/edit#gid=515595823"
+        },
+        "options": {}
+      },
+      "id": "get-all-sheets-001",
+      "name": "Get All Sheets Rows",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1780,
+        260
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "ypGtvl5d70V4d3k3",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "id": "wh-cancel-001",
+      "name": "Webhook Cancel",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "booking/cancel",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "auth-cancel-001",
+      "name": "Auth Cancel",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2400,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "auth-c1",
+              "leftValue": "={{ $json.headers['x-api-key'] }}",
+              "rightValue": "sk-booking-salon-2026-secret",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "resp-cancel-unauth",
+      "name": "Response Cancel Unauthorized",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2600,
+        160
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\":false,\"error\":\"Unauthorized\"}",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    },
+    {
+      "id": "validate-cancel-001",
+      "name": "Validate Cancel",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2600,
+        400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "val-c1",
+              "leftValue": "={{ $json.body.booking_ts ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "resp-cancel-bad",
+      "name": "Response Cancel Bad Request",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2800,
+        300
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\":false,\"error\":\"Missing booking_ts\"}",
+        "options": {
+          "responseCode": 400
+        }
+      }
+    },
+    {
+      "id": "update-cancel-001",
+      "name": "Update Cancel Status",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2800,
+        500
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1pjiD5wM9s9tn6nFnbAG-rIsg7jHmuwGNUWhL1RgELBo",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 515595823,
+          "mode": "list",
+          "cachedResultName": "Bookings"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "booking_ts": "={{ Number($json.body.booking_ts) }}",
+            "chat_id": "={{ Number($json.body.chat_id) }}",
+            "status": "cancelled",
+            "updated_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "booking_ts",
+            "chat_id"
+          ],
+          "schema": [
+            {
+              "id": "booking_ts",
+              "displayName": "booking_ts",
+              "type": "string"
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "type": "string"
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "type": "string"
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "ypGtvl5d70V4d3k3",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "id": "resp-cancel-ok",
+      "name": "Response Cancel Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        3000,
+        500
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\":true,\"message\":\"cancelled\"}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "count-client-bookings",
+      "name": "Count Client Bookings",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1440,
+        -96
+      ],
+      "alwaysOutputData": true,
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1pjiD5wM9s9tn6nFnbAG-rIsg7jHmuwGNUWhL1RgELBo",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 515595823,
+          "mode": "list",
+          "cachedResultName": "Bookings",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1pjiD5wM9s9tn6nFnbAG-rIsg7jHmuwGNUWhL1RgELBo/edit#gid=515595823"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "chat_id",
+              "lookupValue": "={{ $('Append to Google Sheets').first().json.chat_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "ypGtvl5d70V4d3k3",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "id": "calc-loyalty",
+      "name": "Calc Loyalty",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1660,
+        -96
+      ],
+      "parameters": {
+        "jsCode": "const chatId = $('Append to Google Sheets').first().json.chat_id;\nconst count = $input.all().filter(i => i.json.chat_id).length;\nlet msg = '';\nif (count === 1) {\n  msg = '🌸 Добро пожаловать! Это ваш первый визит к нам. Мы рады видеть вас!';\n} else if (count >= 2 && count <= 4) {\n  const left = 5 - count;\n  msg = `✨ Вы посетили нас уже ${count} ${count===1?'раз':'раза'}. До скидки 10% осталось всего ${left} ${left===1?'визит':'визита'}!`;\n} else if (count === 5) {\n  msg = '🎉 Поздравляем! Вы наш постоянный клиент! Скидка 10% активирована на следующий визит. Спасибо за доверие!';\n} else if (count === 10) {\n  msg = '👑 Вы наш VIP-клиент! Персональная скидка 15% на все услуги. Мы ценим вас!';\n}\nreturn [{ json: { msg, chatId: String(chatId), count } }];"
+      }
+    },
+    {
+      "id": "has-loyalty-msg",
+      "name": "Has Loyalty Msg",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1880,
+        -96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "loyalty-cond-1",
+              "leftValue": "={{ $json.msg }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "send-loyalty-msg",
+      "name": "Send Loyalty Msg",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2100,
+        -96
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.msg }}",
+        "additionalFields": {}
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "eEhbt5z6091P66ku",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Trigger Manual": {
+      "main": [
+        [
+          {
+            "node": "Test Data (Manual)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test Data (Manual)": {
+      "main": [
+        [
+          {
+            "node": "Build Booking Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Booking Row": {
+      "main": [
+        [
+          {
+            "node": "Append to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook In": {
+      "main": [
+        [
+          {
+            "node": "Check API Key",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check API Key": {
+      "main": [
+        [
+          {
+            "node": "Validate Required Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Response Unauthorized",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Required Fields": {
+      "main": [
+        [
+          {
+            "node": "Build Booking Row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Response Validation Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook List": {
+      "main": [
+        [
+          {
+            "node": "Check API Key List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check API Key List": {
+      "main": [
+        [
+          {
+            "node": "Validate List Chat ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Response List Unauthorized",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Bookings": {
+      "main": [
+        [
+          {
+            "node": "Format List Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format List Response": {
+      "main": [
+        [
+          {
+            "node": "Response List Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate List Chat ID": {
+      "main": [
+        [
+          {
+            "node": "Is All Bookings?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Response List Bad Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Admin Notification": {
+      "main": [
+        [
+          {
+            "node": "Response Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Send Admin Notification",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Count Client Bookings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Services": {
+      "main": [
+        [
+          {
+            "node": "Auth Services",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auth Services": {
+      "main": [
+        [
+          {
+            "node": "Read Services",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Response Services Unauth",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Services": {
+      "main": [
+        [
+          {
+            "node": "Format Services",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Services": {
+      "main": [
+        [
+          {
+            "node": "Response Services",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Masters": {
+      "main": [
+        [
+          {
+            "node": "Auth Masters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auth Masters": {
+      "main": [
+        [
+          {
+            "node": "Read Masters",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Response Masters Unauth",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Masters": {
+      "main": [
+        [
+          {
+            "node": "Format Masters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Masters": {
+      "main": [
+        [
+          {
+            "node": "Response Masters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Availability": {
+      "main": [
+        [
+          {
+            "node": "Auth Availability",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auth Availability": {
+      "main": [
+        [
+          {
+            "node": "Validate Avail Params",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Response Avail Unauth",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Avail Params": {
+      "main": [
+        [
+          {
+            "node": "Read Schedule",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read Bookings For Day",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Response Avail Bad Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Schedule": {
+      "main": [
+        [
+          {
+            "node": "Calculate Free Slots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Bookings For Day": {
+      "main": [
+        [
+          {
+            "node": "Calculate Free Slots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Free Slots": {
+      "main": [
+        [
+          {
+            "node": "Response Availability",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is All Bookings?": {
+      "main": [
+        [
+          {
+            "node": "Get All Sheets Rows",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Bookings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Sheets Rows": {
+      "main": [
+        [
+          {
+            "node": "Format List Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Cancel": {
+      "main": [
+        [
+          {
+            "node": "Auth Cancel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auth Cancel": {
+      "main": [
+        [
+          {
+            "node": "Validate Cancel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Response Cancel Unauthorized",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Cancel": {
+      "main": [
+        [
+          {
+            "node": "Update Cancel Status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Response Cancel Bad Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Cancel Status": {
+      "main": [
+        [
+          {
+            "node": "Response Cancel Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Count Client Bookings": {
+      "main": [
+        [
+          {
+            "node": "Calc Loyalty",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calc Loyalty": {
+      "main": [
+        [
+          {
+            "node": "Has Loyalty Msg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Loyalty Msg": {
+      "main": [
+        [
+          {
+            "node": "Send Loyalty Msg",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "staticData": {}
+}

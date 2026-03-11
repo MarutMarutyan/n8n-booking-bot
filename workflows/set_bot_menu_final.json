@@ -1,0 +1,112 @@
+{
+  "name": "Setup Bot Menus (run once)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Run Once",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 100]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "client-token",
+              "name": "clientBotToken",
+              "value": "ВСТАВЬТЕ_ТОКЕН_ОСНОВНОГО_БОТА_СЮДА",
+              "type": "string"
+            },
+            {
+              "id": "admin-token",
+              "name": "adminBotToken",
+              "value": "ВСТАВЬТЕ_ТОКЕН_АДМИН_БОТА_СЮДА",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-tokens",
+      "name": "Bot Tokens (EDIT HERE)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 100]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $json.clientBotToken }}/setMyCommands",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"commands\":[{\"command\":\"start\",\"description\":\"🏠 Главное меню\"},{\"command\":\"book\",\"description\":\"📅 Записаться на прием\"},{\"command\":\"my_bookings\",\"description\":\"📋 Мои записи\"},{\"command\":\"help\",\"description\":\"❓ Помощь\"}]}",
+        "options": {}
+      },
+      "id": "set-client-menu",
+      "name": "Set Client Bot Menu",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $json.adminBotToken }}/setMyCommands",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"commands\":[{\"command\":\"start\",\"description\":\"🏠 Меню админа\"},{\"command\":\"today\",\"description\":\"📅 Записи на сегодня\"},{\"command\":\"tomorrow\",\"description\":\"📆 Записи на завтра\"},{\"command\":\"week\",\"description\":\"📊 Записи на неделю\"},{\"command\":\"all\",\"description\":\"📋 Все активные записи\"},{\"command\":\"masters\",\"description\":\"👩‍🔧 Список мастеров\"}]}",
+        "options": {}
+      },
+      "id": "set-admin-menu",
+      "name": "Set Admin Bot Menu",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 200]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData"
+      },
+      "id": "merge-results",
+      "name": "Merge Results",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [660, 100]
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = $input.all();\nconst clientResult = results[0]?.json || {};\nconst adminResult = results[1]?.json || {};\n\nreturn [{\n  json: {\n    client_bot_menu: clientResult.ok ? '✅ Меню установлено' : '❌ Ошибка: ' + (clientResult.description || 'unknown'),\n    admin_bot_menu: adminResult.ok ? '✅ Меню установлено' : '❌ Ошибка: ' + (adminResult.description || 'unknown'),\n    message: 'Готово! Теперь в ботах появится кнопка Menu слева от поля ввода.'\n  }\n}];"
+      },
+      "id": "format-result",
+      "name": "Format Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [880, 100]
+    }
+  ],
+  "connections": {
+    "Run Once": {
+      "main": [[{"node": "Bot Tokens (EDIT HERE)", "type": "main", "index": 0}]]
+    },
+    "Bot Tokens (EDIT HERE)": {
+      "main": [
+        [
+          {"node": "Set Client Bot Menu", "type": "main", "index": 0},
+          {"node": "Set Admin Bot Menu", "type": "main", "index": 0}
+        ]
+      ]
+    },
+    "Set Client Bot Menu": {
+      "main": [[{"node": "Merge Results", "type": "main", "index": 0}]]
+    },
+    "Set Admin Bot Menu": {
+      "main": [[{"node": "Merge Results", "type": "main", "index": 0}]]
+    },
+    "Merge Results": {
+      "main": [[{"node": "Format Result", "type": "main", "index": 0}]]
+    }
+  },
+  "settings": {"executionOrder": "v1"}
+}
