@@ -1,0 +1,2 @@
+# Везде LF: проект переносится между Windows и Linux, CRLF даёт ложные изменения.
+* text=auto eol=lf
